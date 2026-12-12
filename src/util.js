@@ -3,7 +3,7 @@ const { db, money, now } = require('./db');
 
 const ROLES = {
   owner: ['*'], manager: ['*'],
-  cashier: ['orders', 'pay', 'customers', 'cash', 'menu:read', 'tables', 'reports', 'delivery', 'shifts'],
+  cashier: ['orders', 'pay', 'customers', 'cash', 'menu:read', 'tables', 'delivery', 'shifts'],
   waiter: ['orders', 'tables', 'menu:read', 'customers', 'delivery'],
   kitchen: ['kitchen', 'menu:read'],
   store: ['stock', 'purchases', 'suppliers', 'reports'],
