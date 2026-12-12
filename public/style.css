@@ -35,6 +35,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-2);outline
 
 /* الهيكل */
 #app{min-height:100vh;padding-bottom:70px}
+@media (min-width:901px){#app{padding-inline-start:232px}}
+body.nav-open{overflow:hidden}
 .sidebar{position:fixed;inset-inline-start:0;top:0;bottom:0;width:232px;background:var(--dark);color:#e5e7eb;
   display:flex;flex-direction:column;padding:16px 12px;z-index:40;transform:translateX(0);transition:transform .2s}
 html[dir="rtl"] .sidebar{inset-inline-start:0}
