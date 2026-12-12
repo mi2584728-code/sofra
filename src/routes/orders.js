@@ -45,9 +45,17 @@ r.post('/orders', guard('orders'), (req, res) => {
     return res.status(409).json({ error: 'هذه الطاولة عليها طلب مفتوح بالفعل' });
   }
   const shift = one('SELECT id FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1');
+  const zone = b.zone_id ? one('SELECT * FROM zones WHERE id=?', b.zone_id) : null;
+  if (type === 'delivery' && !zone) return res.status(400).json({ error: 'اختر منطقة التوصيل' });
   const info = db.prepare(`INSERT INTO orders (no,type,table_id,customer_id,staff_id,shift_id,status,guests,note,address,zone_id,created)
     VALUES (?,?,?,?,?,?,'open',?,?,?,?,?)`).run(nextNo('SOF', 'orders', 'no'), type, b.table_id || null, b.customer_id || null,
-    req.user.id, shift ? shift.id : null, Number(b.guests || 1), b.note || '', b.address || '', b.zone_id || null, now());
+    req.user.id, shift ? shift.id : null, Number(b.guests || 1), b.note || '', b.address || '', zone ? zone.id : null, now());
+  if (zone) db.prepare('UPDATE orders SET delivery_fee=? WHERE id=?').run(money(zone.fee), info.lastInsertRowid);
+  if (type === 'delivery') {
+    const cust = b.customer_id ? one('SELECT * FROM customers WHERE id=?', b.customer_id) : null;
+    db.prepare('INSERT INTO deliveries (order_id,zone_id,address,phone,status) VALUES (?,?,?,?,?)')
+      .run(info.lastInsertRowid, b.zone_id || null, b.address || (cust ? cust.address : ''), cust ? cust.phone : '', 'new');
+  }
   if (b.table_id) db.prepare("UPDATE tables SET status='busy' WHERE id=?").run(b.table_id);
   const order = recalc(info.lastInsertRowid);
   audit(req.user, 'create', 'order', info.lastInsertRowid, order.no);
@@ -250,7 +258,7 @@ r.post('/kitchen/:orderId/bump', guard('kitchen'), (req, res) => {
 // ---------- التوصيل ----------
 r.get('/deliveries', guard('delivery'), (req, res) => {
   const rows = all(`SELECT d.*, o.no, o.total, o.created, c.name customer FROM deliveries d JOIN orders o ON o.id=d.order_id
-    LEFT JOIN customers c ON c.id=o.customer_id WHERE o.status<>'closed' ORDER BY d.id DESC`);
+    LEFT JOIN customers c ON c.id=o.customer_id WHERE o.status NOT IN ('closed','void') ORDER BY d.id DESC`);
   res.json({ deliveries: rows, drivers: all("SELECT id,name FROM users WHERE role IN ('waiter','cashier') AND active=1") });
 });
 
