@@ -105,7 +105,9 @@ html[data-theme="dark"] .tag.info{background:#0c2d6b;color:#93c5fd}
 
 /* نقطة البيع */
 .pos{display:flex;gap:14px;align-items:flex-start}
-.pos-menu{flex:1 1 auto;min-width:0}
+.pos-menu{flex:1 1 0;min-width:0;max-width:100%}
+.pos-menu>*{min-width:0}
+.items{width:100%}
 .cart{flex:0 0 340px;width:340px}
 .pos-menu{display:grid;gap:12px}
 .cats{display:flex;gap:6px;overflow:auto;padding-bottom:4px}
