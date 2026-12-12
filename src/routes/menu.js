@@ -107,8 +107,6 @@ r.post('/items/bulk-price', guard('menu'), (req, res) => {
 });
 
 r.delete('/items/:id', guard('menu'), (req, res) => {
-  db.prepare('DELETE FROM item_mods WHERE item_id=?').run(req.params.id);
-  db.prepare('DELETE FROM recipes WHERE item_id=?').run(req.params.id);
   db.prepare('UPDATE items SET active=0 WHERE id=?').run(req.params.id);
   audit(req.user, 'archive', 'item', req.params.id, '');
   res.json({ ok: true });
