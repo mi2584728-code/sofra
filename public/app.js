@@ -18,6 +18,13 @@ const arPlural = (n, one, two, few, many) => {
   if (v >= 3 && v <= 10) return few;
   return many;
 };
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+// تاريخ مقروء: ١٣ ديسمبر ٢٠٢٦ بدل 2026-12-13
+const arDate = (iso) => {
+  const d = new Date(String(iso || '').length <= 10 ? iso + 'T00:00:00' : iso);
+  if (isNaN(d.getTime())) return arText(iso);
+  return fmt(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()] + ' ' + fmt(d.getFullYear());
+};
 const tablesLabel = (n) => {
   const v = Math.round(Number(n) || 0);
   if (v === 1) return 'طاولة واحدة';
@@ -1014,7 +1021,7 @@ VIEWS.purchases = async function () {
     <div class="row between"><h2>أوامر الشراء</h2>
       <div class="row"><button class="btn sm" id="p-sup">+ مورد</button><button class="btn sm primary" id="p-add">+ أمر شراء</button></div></div>
     <div class="card pad0" style="margin-top:10px">${table(['الرقم', 'المورد', 'التاريخ', 'البنود', 'الإجمالي', 'الحالة', ''],
-      pur.purchases.map((p) => [p.no, p.supplier || '—', arText(p.day), p.lines, money(p.total), badge(p.status),
+      pur.purchases.map((p) => [p.no, p.supplier || '—', arDate(p.day), fmt(p.lines), money(p.total), badge(p.status),
         p.status === 'pending' ? `<button class="btn sm ok" data-recv="${p.id}">استلام</button>` : '']))}</div>
     <h2 style="margin-top:18px">الموردون</h2>
     <div class="card pad0">${table(['المورد', 'الهاتف', 'العنوان', 'عدد المكوّنات', 'إجمالي المشتريات'],
