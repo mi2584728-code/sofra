@@ -46,6 +46,7 @@ function page({ title, desc, body, active = '', extraHead = '', path = '' }) {
   </nav>
 </header>
 <main id="main" tabindex="-1">${body}</main>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});</script>
 <footer class="site-foot">
   <div><b>${esc(s.name || 'سفرة')}</b> — ${esc(s.tagline || 'مطبخ مصري بيتي')}</div>
   <div class="muted">بيانات تجريبية للعرض · الصور بتراخيص حرة موثّقة في <a href="/credits">صفحة المصادر</a></div>
@@ -233,6 +234,10 @@ ${cats.map((c) => `<div class="cat-h">${esc(c.icon)} ${esc(c.name)}</div>${items
     .map((i) => `<div class="p-row"><span>${esc(i.name)}</span><span>${fmt(i.price)} ${esc(s.currency || 'ج.م')}</span></div>`).join('')}`).join('')}
 <p class="p-note">الصور والأسعار على /menu — كل الحقوق محفوظة لأصحاب الصور حسب التراخيص في /credits</p></div></body></html>`);
 });
+
+// ---------- أوفلاين ----------
+r.get('/offline', (req, res) => res.send(page({ title: 'مفيش نت — سفرة', desc: '', body:
+  '<div class="wrap narrow"><h1>مفيش اتصال بالنت</h1><p class="muted">الصفحة دي محفوظة عندك من قبل. أول ما النت يرجع، القائمة هتشتغل تاني.</p><p><a class="btn primary" href="/menu">جرّب القائمة</a></p></div>' })));
 
 // ---------- صفحة غير موجودة ----------
 r.get('/404', (req, res) => res.status(404).send(page({ title: 'الصفحة غير موجودة', desc: '', body:
