@@ -81,8 +81,8 @@ function seedHistory() {
   const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
   const tax = 14, svc = 12;
   let counter = 0;
-  const insO = db.prepare(`INSERT INTO orders (no,type,table_id,customer_id,staff_id,status,guests,subtotal,discount,service,tax,delivery_fee,tip,total,paid,pay_method,created,closed_at)
-    VALUES (@no,@type,@table_id,@customer_id,@staff_id,'closed',@guests,@subtotal,@discount,@service,@tax,@delivery_fee,@tip,@total,@total,@pay_method,@created,@closed_at)`);
+  const insO = db.prepare(`INSERT INTO orders (no,type,table_id,customer_id,staff_id,status,guests,subtotal,discount,discount_amount,discount_type,service,tax,delivery_fee,tip,total,paid,pay_method,created,closed_at)
+    VALUES (@no,@type,@table_id,@customer_id,@staff_id,'closed',@guests,@subtotal,@discount,@discount,'amount',@service,@tax,@delivery_fee,@tip,@total,@total,@pay_method,@created,@closed_at)`);
   const insOI = db.prepare('INSERT INTO order_items (order_id,item_id,name,qty,price,cost,mods,status,station,created) VALUES (?,?,?,?,?,?,?,?,?,?)');
   const insP = db.prepare('INSERT INTO payments (order_id,method,amount,created) VALUES (?,?,?,?)');
   const tx = db.transaction(() => {
