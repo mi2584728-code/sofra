@@ -24,6 +24,12 @@ app.use('/api', require('./src/routes/menu'));
 app.use('/api', require('./src/routes/orders'));
 app.use('/api', require('./src/routes/stock'));
 app.use('/api', require('./src/routes/reports'));
+app.use('/api', require('./src/routes/growth'));
+app.use('/api', require('./src/routes/ops'));
+
+// الموقع العام والطلب أونلاين (بدون تسجيل دخول)
+app.use(require('./src/site'));
+app.use(require('./src/online'));
 
 app.get('/healthz', (req, res) => res.json({ ok: true, name: settings().name, time: new Date().toISOString() }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'المسار غير موجود' }));
