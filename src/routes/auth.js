@@ -104,6 +104,49 @@ r.get('/shifts/:id/summary', guard('shifts'), (req, res) => {
   res.json({ shift: s, by_method: pay, sales, expenses, cash_sales: cash, expected_cash: Math.round((s.opening + cash - expenses) * 100) / 100 });
 });
 
+// تقرير تقفيل الوردية — ورقة 80mm للطباعة
+r.get('/shifts/:id/report', guard('shifts'), (req, res) => {
+  const s = db.prepare('SELECT * FROM shifts WHERE id=?').get(req.params.id);
+  if (!s) return res.status(404).send('الوردية غير موجودة');
+  const end = s.closed_at || now();
+  const pay = db.prepare(`SELECT p.method, COALESCE(SUM(p.amount),0) total, COUNT(*) n FROM payments p
+    JOIN orders o ON o.id=p.order_id WHERE o.closed_at BETWEEN ? AND ? GROUP BY p.method`).all(s.opened_at, end);
+  const sales = db.prepare('SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE closed_at BETWEEN ? AND ?').get(s.opened_at, end);
+  const expenses = db.prepare('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?').get(String(s.opened_at).slice(0, 10)).v;
+  const cash = (pay.find((x) => x.method === 'cash') || { total: 0 }).total;
+  const expected = Math.round((s.opening + cash - expenses) * 100) / 100;
+  const st = settings();
+  const nm = { cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة' };
+  res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير وردية ${s.id}</title><style>
+  @page{size:80mm auto;margin:0}html,body{margin:0;background:#fff;color:#000}
+  body{width:72mm;margin:0 auto;padding:3mm 2mm;font:11.5px/1.5 "Cairo",system-ui,sans-serif}
+  h1{font-size:14px;margin:0 0 2px;text-align:center}.c{text-align:center}.sm{font-size:10.5px}
+  .hr{border-top:1px dashed #000;margin:5px 0}.row{display:flex;justify-content:space-between;gap:6px}
+  table{width:100%;border-collapse:collapse}td{padding:1.5px 0}.b td{font-weight:800;border-top:1px solid #000;padding-top:4px}
+  .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
+  @media print{.btn{display:none}}</style></head><body>
+  <h1>${st.logo || ''} ${st.name || ''}</h1>
+  <div class="c sm">تقرير تقفيل وردية</div><div class="hr"></div>
+  <div class="row"><span>الوردية</span><span>#${s.id}</span></div>
+  <div class="row"><span>الموظف</span><span>${s.staff || '—'}</span></div>
+  <div class="row"><span>الفتح</span><span>${new Date(s.opened_at).toLocaleString('ar-EG')}</span></div>
+  <div class="row"><span>الإغلاق</span><span>${s.closed_at ? new Date(s.closed_at).toLocaleString('ar-EG') : 'مفتوحة'}</span></div>
+  <div class="hr"></div>
+  <div class="row"><span>عدد الطلبات</span><span>${sales.n}</span></div>
+  <div class="row"><span>إجمالي المبيعات</span><span>${Number(sales.v).toFixed(2)}</span></div>
+  ${pay.map((x) => `<div class="row"><span>${nm[x.method] || x.method} (${x.n})</span><span>${Number(x.total).toFixed(2)}</span></div>`).join('')}
+  <div class="hr"></div>
+  <div class="row"><span>عهدة البداية</span><span>${Number(s.opening).toFixed(2)}</span></div>
+  <div class="row"><span>مصروفات</span><span>-${Number(expenses).toFixed(2)}</span></div>
+  <div class="row b"><span>المتوقع في الدرج</span><span>${expected.toFixed(2)}</span></div>
+  ${s.counted !== null ? `<div class="row"><span>المعدود فعليًا</span><span>${Number(s.counted).toFixed(2)}</span></div>
+  <div class="row b"><span>الفرق</span><span>${Number(s.diff).toFixed(2)}</span></div>` : ''}
+  ${s.note ? `<div class="hr"></div><div class="sm">ملاحظات: ${s.note}</div>` : ''}
+  <div class="hr"></div><div class="c sm">${new Date().toLocaleString('ar-EG')}</div>
+  <button class="btn" onclick="window.print()">طباعة</button>
+  <script>if(location.search.includes('print'))window.print()</script></body></html>`);
+});
+
 r.post('/shifts/:id/close', guard('shifts'), (req, res) => {
   const s = db.prepare('SELECT * FROM shifts WHERE id=?').get(req.params.id);
   if (!s) return res.status(404).json({ error: 'الوردية غير موجودة' });
