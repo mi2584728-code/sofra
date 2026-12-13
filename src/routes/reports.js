@@ -114,7 +114,7 @@ r.get('/reports/tax', guard('reports'), (req, res) => {
 r.get('/reports/export', guard('reports'), (req, res) => {
   const type = String(req.query.type || 'by-item');
   const map = { 'by-day': '/reports/by-day', 'by-item': '/reports/by-item', 'by-staff': '/reports/by-staff',
-    'by-category': '/reports/by-category', waste: '/reports/waste', stock: '/reports/stock', customers: '/reports/customers' };
+    'by-category': '/reports/by-category', 'by-hour': '/reports/by-hour', waste: '/reports/waste', stock: '/reports/stock', customers: '/reports/customers' };
   const url = map[type] || '/reports/by-item';
   const [a, b] = range(req);
   const sqlMap = {
@@ -122,6 +122,7 @@ r.get('/reports/export', guard('reports'), (req, res) => {
     '/reports/by-item': [`SELECT oi.name, SUM(oi.qty) qty, ROUND(SUM(oi.qty*oi.price),2) revenue FROM order_items oi JOIN orders o ON o.id=oi.order_id WHERE o.status='closed' AND o.closed_at BETWEEN ? AND ? GROUP BY oi.name ORDER BY qty DESC`, [a, b]],
     '/reports/by-staff': [`SELECT u.name, COUNT(o.id) n, ROUND(SUM(o.total),2) total FROM orders o JOIN users u ON u.id=o.staff_id WHERE o.status='closed' AND o.closed_at BETWEEN ? AND ? GROUP BY u.name`, [a, b]],
     '/reports/by-category': [`SELECT c.name, SUM(oi.qty) qty, ROUND(SUM(oi.qty*oi.price),2) revenue FROM order_items oi JOIN items i ON i.id=oi.item_id JOIN categories c ON c.id=i.cat_id JOIN orders o ON o.id=oi.order_id WHERE o.status='closed' AND o.closed_at BETWEEN ? AND ? GROUP BY c.name`, [a, b]],
+    '/reports/by-hour': [`SELECT substr(closed_at,12,2) hour, COUNT(*) n, ROUND(SUM(total),2) total FROM orders WHERE status='closed' AND closed_at BETWEEN ? AND ? GROUP BY hour ORDER BY hour`, [a, b]],
     '/reports/waste': ['SELECT i.name, ROUND(SUM(w.qty),2) qty, ROUND(SUM(w.qty*i.cost),2) cost FROM waste w JOIN ingredients i ON i.id=w.ingredient_id GROUP BY i.name', []],
     '/reports/stock': ['SELECT name, stock, unit, cost, ROUND(stock*cost,2) value FROM ingredients ORDER BY value DESC', []],
     '/reports/customers': [`SELECT c.name, c.phone, COUNT(o.id) orders, ROUND(COALESCE(SUM(o.total),0),2) total FROM customers c LEFT JOIN orders o ON o.customer_id=c.id AND o.status='closed' AND o.closed_at BETWEEN ? AND ? GROUP BY c.id ORDER BY total DESC`, [a, b]],
