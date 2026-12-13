@@ -32,7 +32,7 @@ function page({ title, desc, body, active = '', extraHead = '', path = '' }) {
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site.css">${extraHead}
+<link rel="stylesheet" href="/site.css?v=2">${extraHead}
 </head><body>
 <a class="skip" href="#main">تخطَّ للقائمة الرئيسية</a>
 <header class="site-head">
@@ -224,7 +224,7 @@ r.get('/menu/print', (req, res) => {
   const items = db.prepare(`${itemsQ} ORDER BY i.cat_id, i.id`).all();
   const s = settings();
   res.send(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>منيو ${esc(s.name || 'سفرة')} — للطباعة</title>
-<link rel="stylesheet" href="/site.css"><style>body{background:#fff}.print-wrap{max-width:820px;margin:20px auto;padding:0 16px}
+<link rel="stylesheet" href="/site.css?v=2"><style>body{background:#fff}.print-wrap{max-width:820px;margin:20px auto;padding:0 16px}
 h1{text-align:center}.cat-h{margin:18px 0 6px;border-bottom:2px solid #b45309;padding-bottom:4px}
 .p-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dotted #ddd;font-size:14px}
 .p-note{text-align:center;color:#78716c;font-size:12px;margin-top:16px}</style></head><body>
