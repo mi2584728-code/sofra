@@ -178,8 +178,15 @@ r.post('/reorder/draft', guard('purchases'), (req, res) => {
   const items = (req.body || {}).items || [];
   if (!Array.isArray(items) || !items.length) return bad(res, 400, 'اختار مكوّنات');
   const no = 'PO-' + Date.now().toString().slice(-6);
+  // المورد: الأكثر تكرارًا بين المكوّنات المختارة (وأول مورد لو مفيش)
+  const counts = new Map();
+  items.forEach((l) => {
+    const g = db.prepare('SELECT supplier_id FROM ingredients WHERE id=?').get(Number(l.ingredient_id));
+    if (g && g.supplier_id) counts.set(g.supplier_id, (counts.get(g.supplier_id) || 0) + 1);
+  });
+  const supplierId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || 1;
   const info = db.prepare('INSERT INTO purchases (no,supplier_id,day,total,status,note) VALUES (?,?,?,?,?,?)')
-    .run(no, null, today(), 0, 'pending', 'مسودة من اقتراح الشراء');
+    .run(no, supplierId, today(), 0, 'pending', 'مسودة من اقتراح الشراء');
   const id = info.lastInsertRowid;
   let total = 0;
   const ins = db.prepare('INSERT INTO purchase_items (purchase_id,ingredient_id,qty,cost) VALUES (?,?,?,?)');
