@@ -1,5 +1,6 @@
 // زرع البيانات: يُنفّذ تلقائيًا من server.js عند الإقلاع إن كانت القاعدة فارغة
 const { db, hash, money } = require('./db');
+const { settings } = require('./util');
 const S = require('./seed');
 const photos = require('./photos');
 
@@ -123,6 +124,24 @@ function seedHistory() {
     seedOpen(counter, items, waiters);
   });
   tx();
+  // أرصدة العملاء من الطلبات نفسها، مش عدّاد بيتنسى
+  {
+    const rate = Number(settings().loyalty_rate || 1);
+    const rows = db.prepare("SELECT id, customer_id, no, total, created FROM orders WHERE customer_id IS NOT NULL AND status='closed' ORDER BY id").all();
+    const acc = {};
+    rows.forEach((o) => {
+      const a = acc[o.customer_id] || (acc[o.customer_id] = { visits: 0, spent: 0, points: 0 });
+      a.visits += 1; a.spent += o.total;
+      a.points += Math.floor(o.total * rate / 10);
+    });
+    const upC = db.prepare('UPDATE customers SET visits=?, spent=?, points=? WHERE id=?');
+    const insL = db.prepare('INSERT INTO loyalty (customer_id,points,kind,ref,created) VALUES (?,?,?,?,?)');
+    Object.entries(acc).forEach(([id, a]) => upC.run(a.visits, money(a.spent), a.points, Number(id)));
+    rows.forEach((o) => {
+      const pts = Math.floor(o.total * rate / 10);
+      if (pts > 0) insL.run(o.customer_id, pts, 'earn', o.no, o.created);
+    });
+  }
   db.prepare('INSERT INTO shifts (user_id,opened_at,opening) VALUES (?,?,?)').run(cashier, iso(Date.now() - 3 * 3600e3), 500);
   // طابعات افتراضية
   if (!db.prepare('SELECT COUNT(*) c FROM printers').get().c) {
