@@ -28,7 +28,13 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({ limit: '12mb' }));
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+// كاش: الصور والأصول الثابتة تُحفظ في المتصفح
+app.use((req, res, next) => {
+  if (req.path.startsWith('/img/')) res.setHeader('cache-control', 'public, max-age=2592000, immutable');
+  else if (/\.(css|js|webmanifest|woff2?)$/.test(req.path)) res.setHeader('cache-control', 'public, max-age=86400');
+  next();
+});
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1d' }));
 
 app.use('/api', require('./src/routes/auth'));
 app.use('/api', require('./src/routes/menu'));
