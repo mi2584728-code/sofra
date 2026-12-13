@@ -1077,10 +1077,13 @@ VIEWS.settings = async function () {
       <div class="card"><h2>النظام</h2>
         <p class="muted">النسخة ١.٠ · قاعدة بيانات SQLite تُزرع تلقائيًا عند الإقلاع، فإذا أُعيد تشغيل الاستضافة المجانية يفتح الرابط على نظام جاهز.</p>
         <div class="row" style="margin-top:8px">
-          <button class="btn" id="backup">نسخة احتياطية JSON</button>
+          <button class="btn" id="backup">تنزيل نسخة احتياطية JSON</button>
+          <button class="btn" id="restore">استيراد نسخة احتياطية</button>
+          <input type="file" id="restore-file" accept="application/json,.json" hidden>
           <button class="btn" id="print-test">طباعة إيصال تجريبي</button>
           <a class="btn" href="#/ideas">أفكار التطوير</a>
         </div>
+        <p class="muted small" style="margin-top:8px">الاستيراد بيستبدل البيانات الحالية باللي في الملف. نزّل نسخة قبل أي تحديث للنظام.</p>
         <h3 style="margin-top:14px">الطابعات</h3>
         ${table(['الطابعة', 'النوع', 'المحطة'], [['طابعة الكاشير', 'إيصال', 'الكاشير'], ['طابعة المطبخ', 'مطبخ', 'الساخن'], ['طابعة البار', 'مطبخ', 'البار']])}
         <h3 style="margin-top:14px">سجل التغييرات</h3>
@@ -1099,6 +1102,20 @@ VIEWS.settings = async function () {
     const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'sofra-backup-' + dayStr() + '.json'; a.click();
+  };
+  $('#restore').onclick = () => $('#restore-file').click();
+  $('#restore-file').onchange = async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    let data;
+    try { data = JSON.parse(await f.text()); } catch (err) { toast('الملف مش JSON صالح', 'bad'); return; }
+    if (!confirm('استيراد «' + f.name + '» هيستبدل البيانات الحالية. تكمل؟')) return;
+    try {
+      const out = await api('/restore', { method: 'POST', body: data });
+      toast('تم استيراد ' + out.total + ' صف', 'ok');
+      setTimeout(() => location.reload(), 800);
+    } catch (err) { toast(err.message, 'bad'); }
+    e.target.value = '';
   };
   $('#print-test').onclick = () => window.open('/api/orders/1/receipt?print=1', '_blank');
   const a = await api('/audit');
