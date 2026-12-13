@@ -251,3 +251,7 @@ html[data-theme="dark"] .table-tile.cleaning{background:#0b1a2e}
   .grid.k4{grid-template-columns:1fr}
   .stat-num{font-size:20px}
 }
+
+/* أزرار الإجراءات السريعة في اللوحة 44px على الموبايل */
+.quick-actions .btn, .quick .btn { min-height: 44px; }
+@media (max-width: 420px) { #view { overflow-x: clip; } }
