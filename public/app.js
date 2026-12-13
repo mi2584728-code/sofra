@@ -472,12 +472,12 @@ async function drawCart() {
   }
   const o = S.order;
   box.innerHTML = `
-    <div class="cart-head"><div><b>${o.no}</b><div class="muted">${badge(o.type)} ${o.table_name || ''} · ${o.guests} أفراد</div></div>
+    <div class="cart-head"><div><b>${o.no}</b><div class="muted">${badge(o.type)} ${o.table_name || ''} · ${fmt(o.guests)} أفراد</div></div>
       <div class="row"><button class="btn sm" id="c-clear">إفراغ</button><button class="btn sm" id="c-close-cart">✕</button></div></div>
     <div class="cart-body">${o.items.filter((i) => i.status !== 'void').map((i) => `<div class="cart-line">
         <div><b>${i.name}</b> <span class="muted">${money(i.price)}</span>
           ${i.mods.length ? `<div class="muted">${i.mods.map((m) => m.name).join(' + ')}</div>` : ''}</div>
-        <div class="qty"><button data-dec="${i.id}">−</button><b>${i.qty}</b><button data-inc="${i.id}">+</button></div>
+        <div class="qty"><button data-dec="${i.id}">−</button><b>${fmt(i.qty)}</b><button data-inc="${i.id}">+</button></div>
       </div>`).join('') || '<p class="muted">أضف أصنافًا من القائمة</p>'}</div>
     <div class="cart-foot">
       <div class="line"><span>الإجمالي الفرعي</span><b>${money(o.subtotal)}</b></div>
@@ -586,7 +586,7 @@ VIEWS.tables = async function () {
     <label>عدد الأفراد<input id="t-seats" type="number" value="4"></label>
     <button class="btn primary wide" id="t-save">حفظ</button>`, () => {
     $('#t-save').onclick = async () => {
-      try { await api('/tables', { method: 'POST', body: { name: $('#t-name').value, zone: $('#t-zone').value, seats: Number($('#t-seats').value) } }); closeModal(); VIEWS.tables(); }
+      try { await api('/tables', { method: 'POST', body: { name: $('#t-name').value, zone: $('#t-zone').value, seats: Number($('#t-seats').value) } }); toast('اتضافت الطاولة', 'ok'); closeModal(); VIEWS.tables(); }
       catch (e) { toast(e.message, 'bad'); }
     };
   });
@@ -597,7 +597,7 @@ VIEWS.tables = async function () {
     if (!ans) return;
     const st = ans.st;
     await api('/reservations/' + b.dataset.res + '/status', { method: 'POST', body: { status: st } });
-    VIEWS.tables();
+    toast('اتغيرت حالة الحجز', 'ok'); VIEWS.tables();
   });
 };
 
@@ -612,7 +612,7 @@ function tableMenu(id) {
       <button class="btn wide" id="res-here">حجز على الطاولة</button>`, () => {
       $$('[data-st]').forEach((b) => b.onclick = async () => {
         await api('/tables/' + id + '/status', { method: 'POST', body: { status: b.dataset.st } });
-        closeModal(); VIEWS.tables();
+        toast('اتغيرت حالة الطاولة', 'ok'); closeModal(); VIEWS.tables();
       });
       if ($('#open-order')) $('#open-order').onclick = async () => {
         const o = await api('/orders?status=open,preparing,ready,paid&limit=50');
@@ -628,7 +628,7 @@ function tableMenu(id) {
         const hit = o.orders.find((x) => x.no === table_.open_order);
         const ans = await askModal('نقل الطلب لطاولة تانية', [{ id: 't', label: 'رقم الطاولة الهدف', type: 'number', value: '' }]);
         const target = ans ? ans.t : '';
-        if (hit && target) { await api('/orders/' + hit.id + '/move', { method: 'POST', body: { table_id: Number(target) } }); closeModal(); VIEWS.tables(); }
+        if (hit && target) { await api('/orders/' + hit.id + '/move', { method: 'POST', body: { table_id: Number(target) } }); toast('اتنقل الطلب لطاولة ' + fmt(target), 'ok'); closeModal(); VIEWS.tables(); }
       };
       $('#res-here').onclick = () => { closeModal(); reservationModal(null, id); };
     });
@@ -727,7 +727,7 @@ async function orderModal(id) {
     if ($('#om-pay')) $('#om-pay').onclick = () => { closeModal(); S.order = o; location.hash = '#/pos'; setTimeout(() => payModal(o), 300); };
     if ($('#om-void')) $('#om-void').onclick = async () => {
       if (!confirm('إلغاء الطلب ' + o.no + '؟')) return;
-      await api(`/orders/${o.id}/void`, { method: 'POST', body: { reason: 'إلغاء يدوي' } }); closeModal(); route();
+      await api(`/orders/${o.id}/void`, { method: 'POST', body: { reason: 'إلغاء يدوي' } }); toast('اتلغى الطلب ' + o.no, 'ok'); closeModal(); route();
     };
     if ($('#om-refund')) $('#om-refund').onclick = async () => {
       const ans = await askModal('استرجاع مبلغ', [{ id: 'a', label: 'المبلغ', type: 'number', value: o.total, step: '0.01' }], 'إجمالي الطلب ' + money(o.total));
@@ -736,7 +736,7 @@ async function orderModal(id) {
       try { await api(`/orders/${o.id}/refund`, { method: 'POST', body: { amount: Number(amount) } }); toast('تم الاسترجاع', 'ok'); closeModal(); } catch (e) { toast(e.message, 'bad'); }
     };
     $$('[data-void]').forEach((b) => b.onclick = async () => {
-      await api('/orders/items/' + b.dataset.void, { method: 'DELETE' }); closeModal(); orderModal(o.id);
+      await api('/orders/items/' + b.dataset.void, { method: 'DELETE' }); toast('اتلغى البند', 'ok'); closeModal(); orderModal(o.id);
     });
     $('#om-split').onclick = async () => {
       const ids = o.items.filter((i) => i.status !== 'void').map((i) => i.id);
@@ -829,7 +829,7 @@ document.addEventListener('visibilitychange', () => {
 VIEWS.kitchen = async function () {
   const out = await api('/kitchen');
   $('#view').innerHTML = `
-    <div class="row between"><h2>تذاكر المطبخ (${out.tickets.length})</h2>
+    <div class="row between"><h2>تذاكر المطبخ (${fmt(out.tickets.length)})</h2>
       <div class="row"><span class="muted" id="k-clock">${new Date().toLocaleTimeString('ar-EG')}</span>
       <button class="btn sm" id="k-hide">${KDS.hideReady ? 'إظهار الجاهز' : 'إخفاء الجاهز'}</button>
       <button class="btn sm" id="k-lock" data-on="0">الشاشة مش هتنام</button>
@@ -839,7 +839,7 @@ VIEWS.kitchen = async function () {
     <div class="kds" id="kds">${out.tickets.map((t) => `<div class="ticket ${t.mins > 20 ? 'late' : ''}">
       <header><span>${t.no}</span><span>${t.table_name || t.type} · ${t.mins} د</span></header>
       ${t.items.filter((i) => !(KDS.hideReady && i.status === 'ready')).map((i) => `<div class="t-line ${i.status === 'ready' ? 'done' : ''}">
-        <span><b>${i.qty}×</b> ${i.name}${i.mods.length ? `<div class="muted">${i.mods.map((m) => m.name).join(' + ')}</div>` : ''}</span>
+        <span><b>${fmt(i.qty)}×</b> ${i.name}${i.mods.length ? `<div class="muted">${i.mods.map((m) => m.name).join(' + ')}</div>` : ''}</span>
         <button class="btn sm" data-item="${t.id}:${i.id}">${i.status === 'ready' ? '✓' : 'تم'}</button></div>`).join('')}
       <div class="t-foot"><button class="btn sm" data-all="${t.id}">الكل جاهز</button>
         <button class="btn sm" data-ticket="${t.id}">طباعة التذكرة</button>
@@ -848,11 +848,11 @@ VIEWS.kitchen = async function () {
   $('#k-refresh').onclick = VIEWS.kitchen;
   $('#k-hide').onclick = () => { KDS.hideReady = !KDS.hideReady; VIEWS.kitchen(); };
   $('#k-lock').onclick = async () => { await kdsLock(); VIEWS.kitchen(); };
-  document.title = out.tickets.length ? '(' + out.tickets.length + ') شاشة المطبخ — سفرة' : 'شاشة المطبخ — سفرة';
+  document.title = out.tickets.length ? '(' + fmt(out.tickets.length) + ') شاشة المطبخ — سفرة' : 'شاشة المطبخ — سفرة';
   kdsStart(out.tickets);
   $$('[data-item]').forEach((b) => b.onclick = async () => {
     const [o, i] = b.dataset.item.split(':');
-    await api(`/kitchen/${o}/item/${i}`, { method: 'POST', body: { status: 'ready' } }); VIEWS.kitchen();
+    await api(`/kitchen/${o}/item/${i}`, { method: 'POST', body: { status: 'ready' } }); toast('البند جاهز', 'ok'); VIEWS.kitchen();
   });
   $$('[data-all]').forEach((b) => b.onclick = async () => {
     await api('/kitchen/' + b.dataset.all + '/bump', { method: 'POST' });
@@ -914,7 +914,7 @@ VIEWS.menu = async function () {
     <label>إيموجي<input id="c-icon" value="🍽️"></label><button class="btn primary wide" id="c-save">حفظ</button>`, () => {
     $('#c-save').onclick = async () => {
       await api('/categories', { method: 'POST', body: { name: $('#c-name').value, name_en: $('#c-en').value, icon: $('#c-icon').value } });
-      closeModal(); VIEWS.menu();
+      toast('اتضاف القسم', 'ok'); closeModal(); VIEWS.menu();
     };
   });
   $('#m-bulk').onclick = () => modal('تعديل أسعار جماعي', `
@@ -962,7 +962,7 @@ VIEWS.stock = async function () {
   $('#view').innerHTML = `
     <div class="grid k3">
       <div class="card stat"><span class="label">قيمة المخزون</span><span class="value">${money(ing.total_value)}</span></div>
-      <div class="card stat"><span class="label">مكوّنات تحت الحد</span><span class="value bad">${ing.ingredients.filter((i) => i.low).length}</span></div>
+      <div class="card stat"><span class="label">مكوّنات تحت الحد</span><span class="value bad">${fmt(ing.ingredients.filter((i) => i.low).length)}</span></div>
       <div class="card stat"><span class="label">تكلفة الهالك</span><span class="value">${money(waste.rows.reduce((a, w) => a + w.cost, 0))}</span></div>
     </div>
     <div class="row between" style="margin-top:14px"><h2>المكوّنات</h2>
@@ -986,7 +986,7 @@ VIEWS.stock = async function () {
     $('#g-save').onclick = async () => {
       await api('/ingredients', { method: 'POST', body: { name: $('#g-name').value, unit: $('#g-unit').value,
         stock: Number($('#g-stock').value), min_stock: Number($('#g-min').value), cost: Number($('#g-cost').value) } });
-      closeModal(); VIEWS.stock();
+      toast('اتحفظ المكوّن', 'ok'); closeModal(); VIEWS.stock();
     };
   });
   $('#s-waste').onclick = () => modal('تسجيل هالك', `
@@ -1011,7 +1011,7 @@ VIEWS.stock = async function () {
       $('#a-save').onclick = async () => {
         try {
           await api('/ingredients/' + i.id + '/adjust', { method: 'POST', body: { qty: Number($('#a-qty').value), reason: $('#a-reason').value } });
-          closeModal(); VIEWS.stock();
+          toast('اتظبط رصيد ' + i.name, 'ok'); closeModal(); VIEWS.stock();
         } catch (e) { toast(e.message, 'bad'); }
       };
     });
@@ -1050,7 +1050,7 @@ VIEWS.purchases = async function () {
     <label>العنوان<input id="su-addr"></label><button class="btn primary wide" id="su-save">حفظ</button>`, () => {
     $('#su-save').onclick = async () => {
       await api('/suppliers', { method: 'POST', body: { name: $('#su-name').value, phone: $('#su-phone').value, address: $('#su-addr').value } });
-      closeModal(); VIEWS.purchases();
+      toast('اتضاف المورد', 'ok'); closeModal(); VIEWS.purchases();
     };
   });
   $$('[data-recv]').forEach((b) => b.onclick = async () => {
@@ -1121,7 +1121,7 @@ VIEWS.customers = async function () {
     const term = String(q || '').trim();
     const rows = out.customers.filter((c) => !term || c.name.includes(term) || String(c.phone || '').includes(term));
     $('#cu-table').innerHTML = table(['الاسم', 'الهاتف', 'المنطقة', 'الزيارات', 'إجمالي الشراء', 'النقاط', ''],
-      rows.map((c) => [c.name, c.phone, c.area || '—', c.visits, money(c.spent), `<b>${c.points}</b>`,
+      rows.map((c) => [c.name, c.phone, c.area || '—', fmt(c.visits), money(c.spent), `<b>${fmt(c.points)}</b>`,
         `<button class="btn sm" data-c="${c.id}">السجل</button>`])) || '<p class="muted" style="padding:10px">مفيش عميل بالاسم أو الرقم ده</p>';
     $$('[data-c]').forEach((b) => b.onclick = () => custHistory(b.dataset.c));
   };
@@ -1135,7 +1135,7 @@ VIEWS.customers = async function () {
       try {
         await api('/customers', { method: 'POST', body: { name: $('#cu-name').value, phone: $('#cu-phone').value,
           address: $('#cu-addr').value, area: $('#cu-area').value } });
-        closeModal(); VIEWS.customers();
+        toast('اتضاف العميل', 'ok'); closeModal(); VIEWS.customers();
       } catch (e) { toast(e.message, 'bad'); }
     };
   });
@@ -1150,12 +1150,12 @@ VIEWS.customers = async function () {
         $('#pt-add').onclick = async () => {
           const ans = await askModal('إضافة نقاط', [{ id: 'p', label: 'عدد النقاط', type: 'number', value: 10 }]);
           const p = ans ? ans.p : '';
-          if (p) { await api('/customers/' + h.customer.id + '/points', { method: 'POST', body: { points: Number(p) } }); closeModal(); VIEWS.customers(); }
+          if (p) { await api('/customers/' + h.customer.id + '/points', { method: 'POST', body: { points: Number(p) } }); toast('اتضافت ' + fmt(p) + ' نقطة', 'ok'); closeModal(); VIEWS.customers(); }
         };
         $('#pt-use').onclick = async () => {
           const ans = await askModal('استخدام نقاط', [{ id: 'p', label: 'عدد النقاط', type: 'number', value: 10 }]);
           const p = ans ? ans.p : '';
-          if (p) { try { await api('/customers/' + h.customer.id + '/points', { method: 'POST', body: { points: -Number(p), kind: 'redeem' } }); closeModal(); VIEWS.customers(); } catch (e) { toast(e.message, 'bad'); } }
+          if (p) { try { await api('/customers/' + h.customer.id + '/points', { method: 'POST', body: { points: -Number(p), kind: 'redeem' } }); toast('اتخصمت ' + fmt(p) + ' نقطة', 'ok'); closeModal(); VIEWS.customers(); } catch (e) { toast(e.message, 'bad'); } }
         };
       });
   };
@@ -1247,7 +1247,7 @@ VIEWS.cash = async function () {
     <label>الفئة<select id="ex-cat"><option>تشغيل</option><option>صيانة</option><option>رواتب</option><option>خزنة</option></select></label>
     <button class="btn primary wide" id="ex-save">حفظ</button>`, () => {
     $('#ex-save').onclick = async () => {
-      try { await api('/expenses', { method: 'POST', body: { title: $('#ex-title').value, amount: Number($('#ex-amount').value), category: $('#ex-cat').value } }); closeModal(); route(); }
+      try { await api('/expenses', { method: 'POST', body: { title: $('#ex-title').value, amount: Number($('#ex-amount').value), category: $('#ex-cat').value } }); toast('اتسجل المصروف', 'ok'); closeModal(); route(); }
       catch (e) { toast(e.message, 'bad'); }
     };
   });
