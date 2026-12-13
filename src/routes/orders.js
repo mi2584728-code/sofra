@@ -377,7 +377,7 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   ${line}
   <div class="c sm">تابع طلبك على<br><b dir="ltr" style="display:inline-block">${(req.headers['x-forwarded-host'] || req.headers.host || '') + '/track/' + o.no}</b></div>
   ${s.footer ? '<div class="c sm" style="margin-top:4px">' + printClean(s.footer) + '</div>' : ''}
-  <div class="c sm" style="margin-top:6px">شكرًا لزيارتكم · ${cur}</div>
+  ${s.footer ? '' : '<div class="c sm" style="margin-top:6px">شكرًا لزيارتكم</div>'}
   <button class="btn" onclick="window.print()">طباعة</button>
   <script>if(location.search.includes('print'))window.print()</script></body></html>`);
 });
