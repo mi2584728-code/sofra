@@ -96,7 +96,7 @@ r.post('/shifts/open', guard('shifts'), (req, res) => {
 });
 
 r.get('/shifts/:id/summary', guard('shifts'), (req, res) => {
-  const s = db.prepare('SELECT * FROM shifts WHERE id=?').get(req.params.id);
+  const s = db.prepare('SELECT sh.*, COALESCE(u.name, \'\') staff FROM shifts sh LEFT JOIN users u ON u.id=sh.user_id WHERE sh.id=?').get(req.params.id);
   if (!s) return res.status(404).json({ error: 'الوردية غير موجودة' });
   const end = s.closed_at || now();
   const pay = db.prepare(`SELECT p.method, COALESCE(SUM(p.amount),0) total, COUNT(*) n FROM payments p
@@ -109,7 +109,7 @@ r.get('/shifts/:id/summary', guard('shifts'), (req, res) => {
 
 // تقرير تقفيل الوردية — ورقة 80mm للطباعة
 r.get('/shifts/:id/report', guard('shifts'), (req, res) => {
-  const s = db.prepare('SELECT * FROM shifts WHERE id=?').get(req.params.id);
+  const s = db.prepare('SELECT sh.*, COALESCE(u.name, \'\') staff FROM shifts sh LEFT JOIN users u ON u.id=sh.user_id WHERE sh.id=?').get(req.params.id);
   if (!s) return res.status(404).send('الوردية غير موجودة');
   const end = s.closed_at || now();
   const pay = db.prepare(`SELECT p.method, COALESCE(SUM(p.amount),0) total, COUNT(*) n FROM payments p
