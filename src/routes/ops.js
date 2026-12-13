@@ -75,7 +75,7 @@ r.post('/checklists', guard('staff'), (req, res) => {
   const b = req.body || {};
   if (!b.title || !Array.isArray(b.items) || !b.items.length) return bad(res, 400, 'العنوان والبنود مطلوبين');
   const info = db.prepare('INSERT INTO checklists (kind,title,items,active) VALUES (?,?,?,1)')
-    .run(b.kind === 'close' ? 'close' : 'open', String(b.title), JSON.stringify(b.items.map(String)), 1);
+    .run(b.kind === 'close' ? 'close' : 'open', String(b.title), JSON.stringify(b.items.map(String)));
   res.status(201).json({ id: info.lastInsertRowid });
 });
 
