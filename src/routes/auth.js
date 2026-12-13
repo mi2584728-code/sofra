@@ -2,7 +2,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { db, hash, now } = require('../db');
-const { audit } = require('../util');
+const { audit, settings } = require('../util');
 const { user, guard } = require('../mw');
 
 const r = express.Router();
