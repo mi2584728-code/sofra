@@ -151,8 +151,38 @@ async function enter() {
   document.title = S.settings.name + ' — نظام إدارة المطعم';
   const sh = await api('/shifts/current');
   $('#shift-pill').textContent = sh.shift ? 'وردية مفتوحة · ' + sh.shift.staff : 'لا وردية مفتوحة';
+  applyNavPerms();
   if (!location.hash) location.hash = '#/dashboard';
   await route();
+}
+
+/* ---------- إخفاء لينكات الشاشات اللي الدور مش مسموح له بيها ---------- */
+const NAV_AREA = {
+  dashboard: null, pos: 'orders', tables: 'tables', orders: 'orders', kitchen: 'kitchen',
+  delivery: 'delivery', menu: 'menu:read', stock: 'stock', purchases: 'purchases', staff: 'staff',
+  customers: 'customers', cash: 'cash', reports: 'reports', settings: 'settings', ideas: null,
+};
+const ROLE_AREAS = {
+  owner: ['*'], manager: ['*'],
+  cashier: ['orders', 'pay', 'customers', 'cash', 'menu:read', 'tables', 'delivery', 'shifts'],
+  waiter: ['orders', 'tables', 'menu:read', 'customers', 'delivery'],
+  kitchen: ['kitchen', 'menu:read'],
+  store: ['stock', 'purchases', 'suppliers', 'reports'],
+};
+function canArea(area) {
+  if (!area) return true;
+  const list = ROLE_AREAS[(S.user && S.user.role) || ''] || [];
+  return list.includes('*') || list.includes(area);
+}
+function applyNavPerms() {
+  $$('#nav a').forEach((a) => {
+    const ok = canArea(NAV_AREA[a.dataset.view]);
+    a.hidden = !ok;
+    a.style.display = ok ? '' : 'none';
+  });
+  // لو الشاشة المفتوحة مش مسموحة، نرجع للوحة
+  const name = (location.hash.replace('#/', '') || 'dashboard').split('?')[0];
+  if (!canArea(NAV_AREA[name])) location.hash = '#/dashboard';
 }
 
 const VIEWS = {};
