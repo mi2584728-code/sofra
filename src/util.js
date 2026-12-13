@@ -77,7 +77,8 @@ const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
 function arNum(v, dec = 2) {
   const n = Number(v || 0);
   const txt = dec === 0 ? String(Math.round(n)) : n.toFixed(dec);
-  return txt.replace(/\d/g, (d) => AR_DIGITS[Number(d)]).replace('.', '٫');
+  // الفاصل العشري نقطة لاتينية: الرمز العربي ٫ بيرسم شعرة مش باينة في خطوط كتير
+  return txt.replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
 }
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 // تاريخ مقروء بدون لبس: ١٣ ديسمبر ٢٠٢٦ بدل 2026-12-13
