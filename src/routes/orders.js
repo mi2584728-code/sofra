@@ -302,26 +302,48 @@ r.get('/orders/:id/receipt', (req, res) => {
   const o = orderFull(req.params.id);
   if (!o) return res.status(404).send('الطلب غير موجود');
   const s = settings();
-  const qr = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=' + encodeURIComponent(`SOFRA|${o.no}|${o.total}`);
+  const cur = s.currency || 'ج.م';
+  const line = '<div class="hr"></div>';
+  const pay = o.payments && o.payments.length ? o.payments.map((p) => `${({ cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة' })[p.method] || p.method} ${Number(p.amount).toFixed(2)}`).join(' · ') : '';
   res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>إيصال ${o.no}</title><style>
-  body{font-family:'Cairo',system-ui,sans-serif;width:300px;margin:0 auto;padding:10px;color:#111}
-  h2{text-align:center;margin:4px 0}.muted{color:#666;font-size:12px;text-align:center}
-  table{width:100%;border-collapse:collapse;font-size:12px}td{padding:3px 0}
-  .grand td{border-top:1px dashed #333;font-weight:700;font-size:14px;padding-top:6px}
-  .line{border-top:1px dashed #999;margin:8px 0}img{display:block;margin:6px auto}
-  @media print{button{display:none}}
+  @page{size:80mm auto;margin:0}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;color:#000}
+  body{width:72mm;margin:0 auto;padding:3mm 2mm;font:11.5px/1.5 "Cairo",system-ui,sans-serif;-webkit-print-color-adjust:exact}
+  h1{font-size:15px;margin:0 0 2px;text-align:center;letter-spacing:0}
+  .c{text-align:center}.sm{font-size:10.5px}
+  .hr{border-top:1px dashed #000;margin:5px 0}
+  .row{display:flex;justify-content:space-between;gap:6px}
+  .no{font-size:14px;font-weight:800;text-align:center;margin:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}
+  td{padding:1.5px 0;vertical-align:top}
+  td.q{width:9mm;text-align:center}
+  td.p{width:20mm;text-align:left;white-space:nowrap}
+  .grand td{border-top:1px solid #000;font-weight:800;font-size:13px;padding-top:4px}
+  .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
+  @media print{.btn{display:none}body{width:72mm}}
   </style></head><body>
-  <h2>${s.logo} ${s.name}</h2><div class="muted">${s.address}<br>${s.phone} · ضريبي ${s.vat_no}</div>
-  <div class="line"></div>
-  <div class="muted">إيصال رقم ${o.no} · ${new Date(o.created).toLocaleString('ar-EG')}<br>
-  ${o.type === 'dine_in' ? 'صالة · ' + (o.table_name || '') : (o.type === 'delivery' ? 'توصيل · ' + (o.zone_name || '') : 'تيك أواي')}
-  · الكاشير ${o.staff_name || ''}</div>
-  <div class="line"></div>
-  <table>${o.items.filter((i) => i.status !== 'void').map((i) => `<tr><td>${i.name} × ${i.qty}</td><td>${(i.price * i.qty).toFixed(2)}</td></tr>`).join('')}</table>
-  <div class="line"></div><table>${totalsRows(o, s)}</table>
-  <img src="${qr}" alt="QR" width="110" height="110">
-  <div class="muted">${s.footer}</div>
+  <h1>${s.logo || ''} ${s.name || ''}</h1>
+  <div class="c sm">${s.address || ''}${s.phone ? '<br>ت ' + s.phone : ''}${s.vat_no ? '<br>الرقم الضريبي ' + s.vat_no : ''}</div>
+  ${line}
+  <div class="no">${o.no}</div>
+  <div class="c sm">${new Date(o.created).toLocaleString('ar-EG')}<br>
+  ${o.type === 'dine_in' ? 'صالة' + (o.table_name ? ' · ' + o.table_name : '') : (o.type === 'delivery' ? 'توصيل' + (o.zone_name ? ' · ' + o.zone_name : '') : 'تيك أواي')}${o.staff_name ? ' · ' + o.staff_name : ''}</div>
+  ${line}
+  <table>
+  ${o.items.filter((i) => i.status !== 'void').map((i) => `<tr><td>${i.name}${i.mods && i.mods.length ? '<div class="sm">+ ' + i.mods.map((m) => m.name).join(' · ') + '</div>' : ''}</td>
+    <td class="q">${i.qty}×</td><td class="p">${(i.price * i.qty).toFixed(2)}</td></tr>`).join('')}
+  </table>
+  ${line}
+  <table>${totalsRows(o, s)}</table>
+  ${pay ? line + `<div class="row sm"><span>الدفع</span><span>${pay}</span></div>` : ''}
+  ${line}
+  <div class="c sm">تابع طلبك على<br><b>/track/${o.no}</b></div>
+  ${s.footer ? '<div class="c sm" style="margin-top:4px">' + s.footer + '</div>' : ''}
+  <div class="c sm" style="margin-top:6px">شكرًا لزيارتكم · ${cur}</div>
+  <button class="btn" onclick="window.print()">طباعة</button>
   <script>if(location.search.includes('print'))window.print()</script></body></html>`);
 });
 
