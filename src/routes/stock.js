@@ -250,6 +250,45 @@ r.post('/cash/move', guard('cash'), (req, res) => {
   res.status(201).json({ ok: true, type: 'in' });
 });
 
+// تقرير اليوم للطباعة 80mm
+r.get('/day-report', guard('cash'), (req, res) => {
+  const day = req.query.day || new Date().toISOString().slice(0, 10);
+  const st = settings();
+  const t = one("SELECT COALESCE(SUM(subtotal),0) sub, COALESCE(SUM(discount_amount),0) disc, COALESCE(SUM(service),0) svc, COALESCE(SUM(tax),0) tax, COALESCE(SUM(total),0) total, COUNT(*) n FROM orders WHERE status='closed' AND closed_at LIKE ?", day + '%');
+  const byPay = all(`SELECT p.method, COUNT(*) n, ROUND(SUM(p.amount),2) v FROM payments p JOIN orders o ON o.id=p.order_id WHERE o.closed_at LIKE ? GROUP BY p.method`, day + '%');
+  const byType = all("SELECT type, COUNT(*) n, ROUND(SUM(total),2) v FROM orders WHERE status='closed' AND closed_at LIKE ? GROUP BY type", day + '%');
+  const exp = one('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?', day).v;
+  const shifts = all('SELECT id,opened_at,closed_at,opening,counted,expected,diff FROM shifts WHERE substr(opened_at,1,10)=? ORDER BY id', day);
+  const nm = { cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة' };
+  const tp = { dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'توصيل' };
+  const net = money(Number(t.total) - Number(exp));
+  res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير يوم ${day}</title><style>
+  @page{size:80mm auto;margin:0}html,body{margin:0;background:#fff;color:#000}
+  body{width:72mm;margin:0 auto;padding:3mm 2mm;font:11.5px/1.5 "Cairo",system-ui,sans-serif}
+  h1{font-size:15px;margin:0 0 2px;text-align:center}.c{text-align:center}.sm{font-size:10.5px}
+  .hr{border-top:1px dashed #000;margin:5px 0}.row{display:flex;justify-content:space-between;gap:6px}
+  .b{font-weight:800;border-top:1px solid #000;padding-top:3px;margin-top:3px}
+  .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
+  @media print{.btn{display:none}}</style></head><body>
+  <h1>${String(st.name || '').replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu, '').trim()}</h1>
+  <div class="c sm">تقرير يوم ${day}</div><div class="hr"></div>
+  <div class="row"><span>عدد الطلبات</span><span>${t.n}</span></div>
+  <div class="row"><span>إجمالي المبيعات</span><span>${Number(t.total).toFixed(2)}</span></div>
+  ${byType.map((x) => `<div class="row"><span>${tp[x.type] || x.type} (${x.n})</span><span>${Number(x.v).toFixed(2)}</span></div>`).join('')}
+  <div class="hr"></div>
+  ${byPay.map((x) => `<div class="row"><span>${nm[x.method] || x.method} (${x.n})</span><span>${Number(x.v).toFixed(2)}</span></div>`).join('')}
+  <div class="hr"></div>
+  <div class="row"><span>خصم</span><span>-${Number(t.disc).toFixed(2)}</span></div>
+  <div class="row"><span>ضريبة</span><span>${Number(t.tax).toFixed(2)}</span></div>
+  <div class="row"><span>مصروفات</span><span>-${Number(exp).toFixed(2)}</span></div>
+  <div class="row b"><span>الصافي</span><span>${net.toFixed(2)}</span></div>
+  <div class="hr"></div>
+  ${shifts.map((sh) => `<div class="row sm"><span>وردية #${sh.id}</span><span>${sh.closed_at ? 'متوقع ' + Number(sh.expected || 0).toFixed(2) + ' / معدود ' + Number(sh.counted || 0).toFixed(2) + ' / فرق ' + Number(sh.diff || 0).toFixed(2) : 'مفتوحة'}</span></div>`).join('')}
+  <div class="hr"></div><div class="c sm">${new Date().toLocaleString('ar-EG')}</div>
+  <button class="btn" onclick="window.print()">طباعة</button>
+  <script>if(location.search.includes('print'))window.print()</script></body></html>`);
+});
+
 r.get('/cash/zreport', guard('cash'), (req, res) => {
   const day = req.query.day || new Date().toISOString().slice(0, 10);
   const s = settings();
