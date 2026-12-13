@@ -978,9 +978,13 @@ VIEWS.cash = async function () {
     const v = ans.v;
     try { await api('/shifts/open', { method: 'POST', body: { opening: Number(v) } }); toast('تم فتح الوردية', 'ok'); route(); } catch (e) { toast(e.message, 'bad'); }
   };
-  if ($('#c-close')) $('#c-close').onclick = () => modal('تقفيل الوردية', `
-    <p class="muted">المتوقع في الدرج: <b>${money(cash.expected)}</b></p>
-    <label>المبلغ المعدود فعليًا<input id="cl-counted" type="number" value="${cash.expected}"></label>
+  if ($('#c-close')) $('#c-close').onclick = async () => {
+    // المتوقع بيتحسب من ملخص الوردية نفسها (نفس اللي التقفيل بيستخدمه) مش من إجمالي اليوم
+    let expected = cash.expected;
+    try { const sum = await api('/shifts/' + cash.shift.id + '/summary'); expected = sum.expected_cash; } catch (e) {}
+    modal('تقفيل الوردية', `
+    <p class="muted">المتوقع في الدرج: <b>${money(expected)}</b></p>
+    <label>المبلغ المعدود فعليًا<input id="cl-counted" type="number" value="${expected}"></label>
     <label>ملاحظات<input id="cl-note"></label>
     <button class="btn danger wide" id="cl-do">تقفيل</button>`, () => {
     $('#cl-do').onclick = async () => {
@@ -990,7 +994,8 @@ VIEWS.cash = async function () {
         window.open('/api/shifts/' + cash.shift.id + '/report?print=1', '_blank'); route();
       } catch (e) { toast(e.message, 'bad'); }
     };
-  });
+    });
+  };
   if ($('#c-in')) $('#c-in').onclick = async () => {
     const ans = await askModal('إيداع نقدي', [{ id: 'v', label: 'المبلغ', type: 'number', value: 100, step: '0.01' }]);
     if (!ans || ans.v === '') return;
