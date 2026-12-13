@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS stock_count_lines (id INTEGER PRIMARY KEY, count_id I
 CREATE TABLE IF NOT EXISTS referrals (id INTEGER PRIMARY KEY, customer_id INTEGER, code TEXT UNIQUE, invited_phone TEXT, status TEXT DEFAULT 'sent', created TEXT, reward_points INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS waitlist (id INTEGER PRIMARY KEY, name TEXT, phone TEXT, guests INTEGER, status TEXT DEFAULT 'waiting', note TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS rate_hits (id INTEGER PRIMARY KEY, ip TEXT, ts TEXT);
+CREATE TABLE IF NOT EXISTS login_fails (key TEXT PRIMARY KEY, n INTEGER DEFAULT 0, until TEXT);
 CREATE TABLE IF NOT EXISTS printers (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, station TEXT, active INTEGER DEFAULT 1);
 `;
 db.exec(SCHEMA);
