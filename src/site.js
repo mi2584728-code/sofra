@@ -240,8 +240,9 @@ r.get('/offline', (req, res) => res.send(page({ title: 'مفيش نت — سفر
   '<div class="wrap narrow"><h1>مفيش اتصال بالنت</h1><p class="muted">الصفحة دي محفوظة عندك من قبل. أول ما النت يرجع، القائمة هتشتغل تاني.</p><p><a class="btn primary" href="/menu">جرّب القائمة</a></p></div>' })));
 
 // ---------- صفحة غير موجودة ----------
-r.get('/404', (req, res) => res.status(404).send(page({ title: 'الصفحة غير موجودة', desc: '', body:
-  '<div class="wrap narrow"><h1>مفيش صفحة بالعنوان ده</h1><p class="muted">يمكن الرابط قديم أو فيه غلطة.</p><p><a class="btn primary" href="/site">الرئيسية</a> <a class="btn ghost" href="/menu">القائمة</a></p></div>' })));
+const notFoundPage = (res) => res.status(404).send(page({ title: 'الصفحة غير موجودة', desc: '', body:
+  '<div class="wrap narrow"><h1>مفيش صفحة بالعنوان ده</h1><p class="muted">يمكن الرابط قديم أو فيه غلطة.</p><p><a class="btn primary" href="/site">الرئيسية</a> <a class="btn ghost" href="/menu">القائمة</a></p></div>' }));
+r.get('/404', (req, res) => notFoundPage(res));
 
 // ---------- robots و sitemap ----------
 r.get('/robots.txt', (req, res) => {
@@ -255,3 +256,4 @@ r.get('/sitemap.xml', (req, res) => {
 });
 
 module.exports = r;
+module.exports.notFound = (req, res) => notFoundPage(res);
