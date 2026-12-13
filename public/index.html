@@ -24,14 +24,20 @@
       <button class="btn primary wide" type="submit">دخول</button>
       <div id="login-error" class="error" role="alert"></div>
     </form>
-    <div class="quick">
-      <span class="muted">دخول سريع للتجربة:</span>
-      <button class="chip" data-u="admin" data-p="admin123">المالك</button>
-      <button class="chip" data-u="manager" data-p="1234">مدير</button>
-      <button class="chip" data-u="cashier" data-p="1234">كاشير</button>
-      <button class="chip" data-u="waiter" data-p="1234">ويتر</button>
-      <button class="chip" data-u="kitchen" data-p="1234">مطبخ</button>
-      <button class="chip" data-u="store" data-p="1234">مخزن</button>
+    <div class="quick" id="role-buttons">
+      <p class="muted small" style="margin:6px 0 2px">دخول سريع للتجربة — كل الأدوار دي بيانات ديمو وهمية، مفيش بيانات حقيقية:</p>
+      <button class="chip role" data-u="admin" data-p="admin123" type="button">
+        <b>المالك</b><span>كل الصلاحيات: القائمة، الطلبات، الخزنة، الموظفون، التقارير، الإعدادات</span></button>
+      <button class="chip role" data-u="manager" data-p="1234" type="button">
+        <b>مدير</b><span>كل الصلاحيات زي المالك: تشغيل كامل للنظام والتقارير</span></button>
+      <button class="chip role" data-u="cashier" data-p="1234" type="button">
+        <b>كاشير</b><span>نقطة البيع، الدفع، الطاولات، الطلبات، العملاء، التوصيل، الخزنة والورديات</span></button>
+      <button class="chip role" data-u="waiter" data-p="1234" type="button">
+        <b>ويتر</b><span>الطلبات والطاولات والحجوزات والعملاء والتوصيل — بدون دفع أو خزنة</span></button>
+      <button class="chip role" data-u="kitchen" data-p="1234" type="button">
+        <b>مطبخ</b><span>شاشة المطبخ بس: تحديث حالة الأصناف والتذاكر</span></button>
+      <button class="chip role" data-u="store" data-p="1234" type="button">
+        <b>مخزن</b><span>المخزون والمشتريات والموردون والتقارير — بدون بيع أو خزنة</span></button>
     </div>
   </div>
 </div>
