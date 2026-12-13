@@ -5,6 +5,10 @@ const { audit, nextNo, recalc, deductStock, settings } = require('../util');
 const { guard } = require('../mw');
 
 const r = express.Router();
+// شيل الإيموجي من نصوص الطباعة (مش بيترسم على الطابعات الحرارية وبيطلع مربع فاضي)
+const printClean = (t) => String(t == null ? '' : t)
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, '')
+  .replace(/\s{2,}/g, ' ').trim();
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const all = (sql, ...a) => db.prepare(sql).all(...a);
 
@@ -325,8 +329,8 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
   @media print{.btn{display:none}body{width:72mm}}
   </style></head><body>
-  <h1>${s.name || ''}</h1>
-  <div class="c sm">${s.address || ''}${s.phone ? '<br>ت ' + s.phone : ''}${s.vat_no ? '<br>الرقم الضريبي ' + s.vat_no : ''}</div>
+  <h1>${printClean(s.name)}</h1>
+  <div class="c sm">${printClean(s.address)}${s.phone ? '<br>ت ' + s.phone : ''}${s.vat_no ? '<br>الرقم الضريبي ' + s.vat_no : ''}</div>
   ${line}
   <div class="no">${o.no}</div>
   <div class="c sm">${new Date(o.created).toLocaleString('ar-EG')}<br>
@@ -342,7 +346,7 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   ${pay ? line + `<div class="row sm"><span>الدفع</span><span>${pay}</span></div>` : ''}
   ${line}
   <div class="c sm">تابع طلبك على<br><b dir="ltr" style="display:inline-block">${(req.headers['x-forwarded-host'] || req.headers.host || '') + '/track/' + o.no}</b></div>
-  ${s.footer ? '<div class="c sm" style="margin-top:4px">' + s.footer + '</div>' : ''}
+  ${s.footer ? '<div class="c sm" style="margin-top:4px">' + printClean(s.footer) + '</div>' : ''}
   <div class="c sm" style="margin-top:6px">شكرًا لزيارتكم · ${cur}</div>
   <button class="btn" onclick="window.print()">طباعة</button>
   <script>if(location.search.includes('print'))window.print()</script></body></html>`);
