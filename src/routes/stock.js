@@ -272,18 +272,18 @@ r.get('/day-report', guard('cash'), (req, res) => {
   @media print{.btn{display:none}}</style></head><body>
   <h1>${String(st.name || '').replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu, '').trim()}</h1>
   <div class="c sm">تقرير يوم ${arDay(day)}</div><div class="hr"></div>
-  <div class="row"><span>عدد الطلبات</span><span>${t.n}</span></div>
-  <div class="row"><span>إجمالي المبيعات</span><span>${Number(t.total).toFixed(2)}</span></div>
-  ${byType.map((x) => `<div class="row"><span>${tp[x.type] || x.type} (${x.n})</span><span>${Number(x.v).toFixed(2)}</span></div>`).join('')}
+  <div class="row"><span>عدد الطلبات</span><span>${arNum(t.n, 0)}</span></div>
+  <div class="row"><span>إجمالي المبيعات</span><span>${arNum(t.total)}</span></div>
+  ${byType.map((x) => `<div class="row"><span>${tp[x.type] || x.type} (${arNum(x.n, 0)})</span><span>${arNum(x.v)}</span></div>`).join('')}
   <div class="hr"></div>
-  ${byPay.map((x) => `<div class="row"><span>${nm[x.method] || x.method} (${x.n})</span><span>${Number(x.v).toFixed(2)}</span></div>`).join('')}
+  ${byPay.map((x) => `<div class="row"><span>${nm[x.method] || x.method} (${arNum(x.n, 0)})</span><span>${arNum(x.v)}</span></div>`).join('')}
   <div class="hr"></div>
-  <div class="row"><span>خصم</span><span>-${Number(t.disc).toFixed(2)}</span></div>
-  <div class="row"><span>ضريبة</span><span>${Number(t.tax).toFixed(2)}</span></div>
-  <div class="row"><span>مصروفات</span><span>-${Number(exp).toFixed(2)}</span></div>
-  <div class="row b"><span>الصافي</span><span>${net.toFixed(2)}</span></div>
+  <div class="row"><span>خصم</span><span>-${arNum(t.disc)}</span></div>
+  <div class="row"><span>ضريبة</span><span>${arNum(t.tax)}</span></div>
+  <div class="row"><span>مصروفات</span><span>-${arNum(exp)}</span></div>
+  <div class="row b"><span>الصافي</span><span>${arNum(net)}</span></div>
   <div class="hr"></div>
-  ${shifts.map((sh) => `<div class="row sm"><span>وردية #${sh.id}</span><span>${sh.closed_at ? 'متوقع ' + Number(sh.expected || 0).toFixed(2) + ' / معدود ' + Number(sh.counted || 0).toFixed(2) + ' / فرق ' + Number(sh.diff || 0).toFixed(2) : 'مفتوحة'}</span></div>`).join('')}
+  ${shifts.map((sh) => `<div class="row sm"><span>وردية #${arNum(sh.id, 0)}</span><span>${sh.closed_at ? 'متوقع ' + arNum(sh.expected || 0) + ' / معدود ' + arNum(sh.counted || 0) + ' / فرق ' + arNum(sh.diff || 0) : 'مفتوحة'}</span></div>`).join('')}
   <div class="hr"></div><div class="c sm">${new Date().toLocaleString('ar-EG')}</div>
   <button class="btn" onclick="window.print()">طباعة</button>
   <script>if(location.search.includes('print'))window.print()</script></body></html>`);
