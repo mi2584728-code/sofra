@@ -312,9 +312,9 @@ VIEWS.dashboard = async function () {
   $('#view').innerHTML = `
     <div class="grid k4">
       <div class="card stat"><span class="label">مبيعات اليوم</span><span class="value ok">${money(st.sales)}</span></div>
-      <div class="card stat"><span class="label">عدد الطلبات المغلقة</span><span class="value">${st.orders}</span></div>
+      <div class="card stat"><span class="label">عدد الطلبات المغلقة</span><span class="value">${fmt(st.orders)}</span></div>
       <div class="card stat"><span class="label">متوسط الفاتورة</span><span class="value">${money(st.avg)}</span></div>
-      <div class="card stat"><span class="label">طلبات مفتوحة الآن</span><span class="value">${st.open_orders}</span></div>
+      <div class="card stat"><span class="label">طلبات مفتوحة الآن</span><span class="value">${fmt(st.open_orders)}</span></div>
     </div>
     <div class="grid k2" style="margin-top:14px">
       <div class="card">
@@ -325,14 +325,14 @@ VIEWS.dashboard = async function () {
       </div>
       <div class="card">
         <h2>حركة اليوم بالساعة</h2>
-        <div class="bars">${st.hourly.map((h) => `<div class="bar" style="height:${Math.round(h.n / maxH * 100)}%" title="${h.n} طلب">
-          <span>${h.h}</span></div>`).join('') || '<p class="muted">لا مبيعات اليوم بعد</p>'}</div>
+        <div class="bars">${st.hourly.map((h) => `<div class="bar" style="height:${Math.round(h.n / maxH * 100)}%" title="${fmt(h.n)} طلب">
+          <span>${arText(h.h)}</span></div>`).join('') || '<p class="muted">لا مبيعات اليوم بعد</p>'}</div>
       </div>
     </div>
     <div class="grid k2" style="margin-top:14px">
       <div class="card"><h2>الأكثر مبيعًا اليوم</h2>
         ${st.top.map((t, i) => `<div class="row between" style="padding:6px 0;border-bottom:1px dashed var(--line)">
-          <span>${i + 1}. ${t.name}</span><b>${fmt(t.qty)}</b></div>`).join('') || '<p class="muted">لا مبيعات بعد</p>'}
+          <span>${arText(i + 1)}. ${t.name}</span><b>${fmt(t.qty)}</b></div>`).join('') || '<p class="muted">لا مبيعات بعد</p>'}
       </div>
       <div class="card"><h2>نواقص المخزون</h2>
         ${st.low_stock.map((l) => `<div class="row between" style="padding:6px 0;border-bottom:1px dashed var(--line)">
