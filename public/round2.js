@@ -58,9 +58,9 @@
       </div>
       <div class="grid k2" style="margin-top:14px">
         <div class="card"><h3>حسب طريقة الدفع</h3>
-          ${table(['الطريقة', 'عدد', 'الإجمالي'], (z.by_payment || []).map((x) => [x.method, x.n, money(x.v)]))}</div>
+          ${table(['الطريقة', 'عدد', 'الإجمالي'], (z.by_payment || []).map((x) => [{ cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة', refund: 'استرجاع' }[x.method] || x.method, x.n, money(x.v)]))}</div>
         <div class="card"><h3>حسب نوع الطلب</h3>
-          ${table(['النوع', 'عدد', 'الإجمالي'], (z.by_type || []).map((x) => [x.type, x.n, money(x.v)]))}</div>
+          ${table(['النوع', 'عدد', 'الإجمالي'], (z.by_type || []).map((x) => [{ dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'توصيل' }[x.type] || x.type, x.n, money(x.v)]))}</div>
       </div>
       <div class="card" style="margin-top:14px"><h3>الأكثر مبيعًا</h3>
         ${table(['الصنف', 'الكمية', 'القيمة'], (z.top_items || []).map((x) => [x.name, fmt(x.qty), money(x.v)]))}</div>
