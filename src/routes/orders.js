@@ -156,6 +156,9 @@ r.post('/orders/:id/pay', guard('pay'), (req, res) => {
   const o = one('SELECT * FROM orders WHERE id=?', req.params.id);
   if (!o) return res.status(404).json({ error: 'الطلب غير موجود' });
   if (o.status === 'closed') return res.status(409).json({ error: 'الطلب مدفوع ومغلق' });
+  // مفيش دفع من غير وردية مفتوحة — وإلا الخزنة مش هتقفل صح
+  const openShift = one('SELECT id FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1');
+  if (!openShift) return res.status(409).json({ error: 'افتح وردية الأول قبل ما تسجل أي دفع' });
   const method = ['cash', 'card', 'wallet'].includes(req.body.method) ? req.body.method : 'cash';
   const amount = money(req.body.amount === undefined ? o.total : req.body.amount);
   if (amount <= 0) return res.status(400).json({ error: 'المبلغ يجب أن يكون أكبر من صفر' });
