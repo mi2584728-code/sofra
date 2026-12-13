@@ -292,7 +292,7 @@ r.get('/day-report', guard('cash'), (req, res) => {
 r.get('/cash/zreport', guard('cash'), (req, res) => {
   const day = req.query.day || new Date().toISOString().slice(0, 10);
   const s = settings();
-  const totals = one("SELECT COALESCE(SUM(subtotal),0) sub, COALESCE(SUM(discount_amount),0) disc, COALESCE(SUM(service),0) svc, COALESCE(SUM(tax),0) tax, COALESCE(SUM(total),0) total, COUNT(*) n FROM orders WHERE status='closed' AND closed_at LIKE ?", day + '%');
+  const totals = one("SELECT COALESCE(SUM(subtotal),0) sub, COALESCE(SUM(discount_amount),0) disc, COALESCE(SUM(service),0) svc, COALESCE(SUM(tax),0) tax, COALESCE(SUM(delivery_fee),0) fee, COALESCE(SUM(tip),0) tip, COALESCE(SUM(total),0) total, COUNT(*) n FROM orders WHERE status='closed' AND closed_at LIKE ?", day + '%');
   const byType = all("SELECT type, COUNT(*) n, ROUND(SUM(total),2) v FROM orders WHERE status='closed' AND closed_at LIKE ? GROUP BY type", day + '%');
   const byPay = all(`SELECT p.method, COUNT(*) n, ROUND(SUM(p.amount),2) v FROM payments p JOIN orders o ON o.id=p.order_id WHERE o.closed_at LIKE ? GROUP BY p.method`, day + '%');
   const topItems = all(`SELECT oi.name, SUM(oi.qty) qty, ROUND(SUM(oi.qty*oi.price),2) v FROM order_items oi JOIN orders o ON o.id=oi.order_id
@@ -323,6 +323,8 @@ r.get('/cash/zreport', guard('cash'), (req, res) => {
   <div class="row"><span>الخصم</span><span>-${n(totals.disc)}</span></div>
   <div class="row"><span>الخدمة</span><span>${n(totals.svc)}</span></div>
   <div class="row"><span>الضريبة</span><span>${n(totals.tax)}</span></div>
+  <div class="row"><span>رسوم التوصيل</span><span>${n(totals.fee)}</span></div>
+  <div class="row"><span>الإكرامية</span><span>${n(totals.tip)}</span></div>
   <div class="row b"><span>إجمالي المبيعات</span><span>${n(totals.total)}</span></div>
   <div class="row"><span>المصروفات</span><span>-${n(expenses)}</span></div>
   <div class="row"><span>الهالك</span><span>-${n(wasteCost)}</span></div>
