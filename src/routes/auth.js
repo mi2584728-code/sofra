@@ -7,22 +7,24 @@ const { user, guard } = require('../mw');
 
 const r = express.Router();
 
-const loginFails = new Map();
+// محاولات الدخول الفاشلة: متخزنة في قاعدة البيانات عشان تشتغل عبر كل النسخ
 r.post('/login', (req, res) => {
   const { username, password } = req.body || {};
-  const ip = req.headers['x-forwarded-for'] || req.ip || 'x';
+  const ip = String(req.headers['x-forwarded-for'] || req.ip || 'x').split(',')[0].trim();
   const key = ip + ':' + String(username || '');
-  const rec = loginFails.get(key) || { n: 0, until: 0 };
-  if (rec.until > Date.now()) return res.status(429).json({ error: 'محاولات كتير — جرّب بعد ' + Math.ceil((rec.until - Date.now()) / 60000) + ' دقيقة' });
+  const rec = db.prepare('SELECT * FROM login_fails WHERE key=?').get(key) || { n: 0, until: null };
+  if (rec.until && new Date(rec.until).getTime() > Date.now()) {
+    return res.status(429).json({ error: 'محاولات كتير — جرّب بعد ' + Math.ceil((new Date(rec.until).getTime() - Date.now()) / 60000) + ' دقيقة' });
+  }
   const u = db.prepare('SELECT * FROM users WHERE username=? AND active=1').get(String(username || '').trim());
   if (!u || u.pass !== hash(String(password || ''))) {
-    const fail = loginFails.get(key) || { n: 0, until: 0 };
-    fail.n += 1;
-    if (fail.n >= 8) { fail.until = Date.now() + 5 * 60000; fail.n = 0; }
-    loginFails.set(key, fail);
+    const n = (rec.n || 0) + 1;
+    const until = n >= 8 ? new Date(Date.now() + 5 * 60000).toISOString() : null;
+    db.prepare('INSERT INTO login_fails (key,n,until) VALUES (?,?,?) ON CONFLICT(key) DO UPDATE SET n=excluded.n, until=excluded.until')
+      .run(key, until ? 0 : n, until);
     return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
   }
-  loginFails.delete(key);
+  db.prepare('DELETE FROM login_fails WHERE key=?').run(key);
   const token = crypto.randomBytes(24).toString('hex');
   db.prepare('INSERT INTO sessions (token,user_id,created) VALUES (?,?,?)').run(token, u.id, now());
   audit(u, 'login', 'user', u.id, u.name);
