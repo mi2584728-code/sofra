@@ -27,6 +27,28 @@ app.use((req, res, next) => {
   next();
 });
 
+// ضغط gzip للردود النصية
+app.use((req, res, next) => {
+  const accept = String(req.headers['accept-encoding'] || '');
+  const type = String(res.getHeader('content-type') || '');
+  if (!accept.includes('gzip') || req.path.startsWith('/img')) return next();
+  const zlib = require('zlib');
+  const write = res.write.bind(res), end = res.end.bind(res);
+  let chunks = [];
+  res.write = (chunk, enc, cb) => { chunks.push(Buffer.from(chunk)); return true; };
+  res.end = (chunk, enc, cb) => {
+    if (chunk) chunks.push(Buffer.from(chunk));
+    const buf = Buffer.concat(chunks);
+    if (buf.length < 1024) { res.setHeader('content-length', buf.length); return end(buf); }
+    const gz = zlib.gzipSync(buf);
+    res.setHeader('content-encoding', 'gzip');
+    res.setHeader('vary', 'accept-encoding');
+    res.setHeader('content-length', gz.length);
+    return end(gz);
+  };
+  next();
+});
+
 app.use(express.json({ limit: '12mb' }));
 // كاش: الصور والأصول الثابتة تُحفظ في المتصفح
 app.use((req, res, next) => {
