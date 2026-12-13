@@ -725,7 +725,8 @@ VIEWS.kitchen = async function () {
       ${t.items.map((i) => `<div class="t-line ${i.status === 'ready' ? 'done' : ''}">
         <span><b>${i.qty}×</b> ${i.name}${i.mods.length ? `<div class="muted">${i.mods.map((m) => m.name).join(' + ')}</div>` : ''}</span>
         <button class="btn sm" data-item="${t.id}:${i.id}">${i.status === 'ready' ? '✓' : 'تم'}</button></div>`).join('')}
-      <div class="t-foot"><button class="btn sm primary" data-bump="${t.id}">إنهاء التذكرة</button></div>
+      <div class="t-foot"><button class="btn sm" data-ticket="${t.id}">طباعة التذكرة</button>
+        <button class="btn sm primary" data-bump="${t.id}">إنهاء التذكرة</button></div>
     </div>`).join('') || '<p class="muted">لا تذاكر في الانتظار — كل الطلبات تحت السيطرة 👌</p>'}</div>`;
   $('#k-refresh').onclick = VIEWS.kitchen;
   $('#k-lock').onclick = async () => { await kdsLock(); VIEWS.kitchen(); };
@@ -734,6 +735,7 @@ VIEWS.kitchen = async function () {
     const [o, i] = b.dataset.item.split(':');
     await api(`/kitchen/${o}/item/${i}`, { method: 'POST', body: { status: 'ready' } }); VIEWS.kitchen();
   });
+  $$('[data-ticket]').forEach((b) => b.onclick = () => window.open('/api/kitchen/' + b.dataset.ticket + '/ticket?print=1', '_blank'));
   $$('[data-bump]').forEach((b) => b.onclick = async () => {
     await api(`/kitchen/${b.dataset.bump}/bump`, { method: 'POST' }); toast('تم إنهاء التذكرة', 'ok'); VIEWS.kitchen();
   });
