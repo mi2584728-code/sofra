@@ -422,6 +422,7 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   <table>${totalsRows(o, s)}</table>
   ${pay ? line + `<div class="row sm"><span>الدفع</span><span>${pay}</span></div>` : ''}
   ${line}
+  <div class="c"><img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent('SOFRA|' + o.no + '|' + o.total)}" alt="QR" width="110" height="110"></div>
   <div class="c sm">تابع طلبك على<br><b dir="ltr" style="display:inline-block">${(req.headers['x-forwarded-host'] || req.headers.host || '') + '/track/' + o.no}</b></div>
   ${s.footer ? '<div class="c sm" style="margin-top:4px">' + printClean(s.footer) + '</div>' : ''}
   ${s.footer ? '' : '<div class="c sm" style="margin-top:6px">شكرًا لزيارتكم</div>'}
