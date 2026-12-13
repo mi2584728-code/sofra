@@ -446,7 +446,7 @@ r.get('/orders/:id/invoice', guard(), (req, res) => {
   <p>العميل: ${o.customer_name || 'عميل نقدي'} ${o.customer_phone ? '· ' + o.customer_phone : ''}</p>
   <table><thead><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>
   ${o.items.filter((i) => i.status !== 'void').map((i) => `<tr><td>${i.name}${i.mods.length ? ' (' + i.mods.map((m) => m.name).join(', ') + ')' : ''}</td>
-  <td>${i.qty}</td><td>${i.price.toFixed(2)}</td><td>${(i.price * i.qty).toFixed(2)}</td></tr>`).join('')}
+  <td>${arNum(i.qty, 0)}</td><td>${arNum(i.price)}</td><td>${arNum(i.price * i.qty)}</td></tr>`).join('')}
   </tbody></table>
   <table class="tot">${totalsRows(o, s)}</table>
   <p style="margin-top:24px;color:#666">${s.footer}</p>
