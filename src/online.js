@@ -6,7 +6,7 @@ const photos = require('./photos.json');
 
 const r = express.Router();
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }).replace(/\u066C/g, ',').replace(/\u066B/g, '.');
 const pic = (v) => (v && String(v).startsWith('/') ? v : '');
 
 // حد الطلبات والحجوزات: ٦٠ في الساعة لكل IP — متخزن في قاعدة البيانات عشان يشتغل عبر كل النسخ
@@ -71,7 +71,7 @@ r.get('/order', (req, res) => {
 <script>
 const S = { cart: [], items: ${JSON.stringify(items.map((i) => ({ id: i.id, name: i.name, price: i.price })))}, fee: 0, discount: 0 };
 const $ = (s) => document.querySelector(s);
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }).replace(/\u066C/g, ',').replace(/\u066B/g, '.');
 function draw() {
   const c = $('#cart');
   if (!S.cart.length) { c.innerHTML = '<p class="muted">السلة فاضية.</p>'; return; }
