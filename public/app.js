@@ -303,7 +303,10 @@ VIEWS.pos = async function () {
       } catch (e) { forgetOrder(); }
     }
   }
+  let shiftWarn = '';
+  try { const cur = await api('/shifts/current'); if (!cur.shift) shiftWarn = '<div class="card" style="border-color:#f0c36d;background:#fff8e6"><b>مفيش وردية مفتوحة.</b> <span class="muted">افتح وردية من الخزنة الأول — الدفع مش هيتسجل من غير وردية.</span> <a class="btn sm" href="#/cash">افتح وردية</a></div>'; } catch (e) {}
   $('#view').innerHTML = `
+    ${shiftWarn}
     <div class="pos">
       <div class="pos-menu">
         <div class="card" style="padding:10px">
