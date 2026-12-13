@@ -184,13 +184,15 @@ async function enter() {
   const sh = await api('/shifts/current');
   $('#shift-pill').textContent = sh.shift ? 'وردية مفتوحة · ' + sh.shift.staff : 'لا وردية مفتوحة';
   applyNavPerms();
-  if (!location.hash) location.hash = '#/dashboard';
+  if (!location.hash || !canArea(NAV_AREA[(location.hash.replace('#/', '') || 'dashboard').split('?')[0]])) {
+    location.hash = HOME_VIEW[S.user.role] || '#/dashboard';
+  }
   await route();
 }
 
 /* ---------- إخفاء لينكات الشاشات اللي الدور مش مسموح له بيها ---------- */
 const NAV_AREA = {
-  dashboard: null, pos: 'orders', tables: 'tables', orders: 'orders', kitchen: 'kitchen',
+  dashboard: 'dashboard', pos: 'orders', tables: 'tables', orders: 'orders', kitchen: 'kitchen',
   delivery: 'delivery', menu: 'menu:read', stock: 'stock', purchases: 'purchases', staff: 'staff',
   customers: 'customers', cash: 'cash', reports: 'reports', settings: 'settings', ideas: null,
   // شاشات الجولة التانية
@@ -202,11 +204,13 @@ const NAV_AREA = {
 };
 const ROLE_AREAS = {
   owner: ['*'], manager: ['*'],
-  cashier: ['orders', 'pay', 'customers', 'cash', 'menu:read', 'tables', 'delivery', 'shifts'],
-  waiter: ['orders', 'tables', 'menu:read', 'customers', 'delivery'],
+  cashier: ['dashboard', 'orders', 'pay', 'customers', 'cash', 'menu:read', 'tables', 'delivery', 'shifts'],
+  waiter: ['dashboard', 'orders', 'tables', 'menu:read', 'customers', 'delivery'],
   kitchen: ['kitchen', 'menu:read'],
   store: ['stock', 'purchases', 'suppliers', 'reports'],
 };
+// أول شاشة مسموحة للدور — المطبخ مايشوفش لوحة المبيعات
+const HOME_VIEW = { kitchen: '#/kitchen', store: '#/stock' };
 function canArea(area) {
   if (!area) return true;
   const list = ROLE_AREAS[(S.user && S.user.role) || ''] || [];
@@ -272,6 +276,12 @@ function arabize(root) {
 const VIEWS = {};
 async function route() {
   const name = (location.hash.replace('#/', '') || 'dashboard').split('?')[0];
+  // حارس الصلاحيات على كل تنقل، مش عند الدخول بس
+  if (S.user && !canArea(NAV_AREA[name])) {
+    toast('الدور ده مش مسموح له بالشاشة دي', 'warn');
+    location.hash = HOME_VIEW[S.user.role] || '#/dashboard';
+    return;
+  }
   S.view = name;
   $$('#nav a').forEach((a) => {
     const on = a.dataset.view === name;
