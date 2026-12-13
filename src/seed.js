@@ -175,14 +175,14 @@ const RECIPES = rows(`
 16|1|0.35
 16|4|0.05`);
 const STAFF = rows(`
-محمد إبراهيم|admin|admin123|owner|01000000001
-سارة كاشير|cashier|1234|cashier|01000000002
-أحمد ويتر|waiter|1234|waiter|01000000003
-منى ويتر|waiter2|1234|waiter|01000000004
-شيف حسن|kitchen|1234|kitchen|01000000005
-شيف كريم|kitchen2|1234|kitchen|01000000006
-خالد مخزن|store|1234|store|01000000007
-هدى مديرة|manager|1234|manager|01000000008`);
+محمد إبراهيم|admin|admin123|owner|
+سارة كاشير|cashier|1234|cashier|
+أحمد ويتر|waiter|1234|waiter|
+منى ويتر|waiter2|1234|waiter|
+شيف حسن|kitchen|1234|kitchen|
+شيف كريم|kitchen2|1234|kitchen|
+خالد مخزن|store|1234|store|
+هدى مديرة|manager|1234|manager|`);
 const GROUPS = rows(`
 الحجم|1|1|1
 إضافات|0|4|0
