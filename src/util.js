@@ -79,4 +79,11 @@ function arNum(v, dec = 2) {
   const txt = dec === 0 ? String(Math.round(n)) : n.toFixed(dec);
   return txt.replace(/\d/g, (d) => AR_DIGITS[Number(d)]).replace('.', '٫');
 }
-module.exports = { ROLES, can, settings, audit, nextNo, recalc, deductStock, assetVersion, arNum };
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+// تاريخ مقروء بدون لبس: ١٣ ديسمبر ٢٠٢٦ بدل 2026-12-13
+function arDay(iso) {
+  const d = new Date(String(iso).length <= 10 ? iso + 'T00:00:00' : iso);
+  if (isNaN(d.getTime())) return String(iso || '');
+  return arNum(d.getDate(), 0) + ' ' + AR_MONTHS[d.getMonth()] + ' ' + arNum(d.getFullYear(), 0);
+}
+module.exports = { ROLES, can, settings, audit, nextNo, recalc, deductStock, assetVersion, arNum, arDay };
