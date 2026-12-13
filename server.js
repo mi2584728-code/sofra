@@ -54,6 +54,7 @@ app.use(express.json({ limit: '12mb' }));
 app.use((req, res, next) => {
   if (req.path.startsWith('/img/')) res.setHeader('cache-control', 'public, max-age=2592000, immutable');
   else if (/\.(css|js|webmanifest|woff2?)$/.test(req.path)) res.setHeader('cache-control', 'public, max-age=86400');
+  else if (req.path === '/' || /\.html?$/.test(req.path) || !/\./.test(req.path)) res.setHeader('cache-control', 'no-cache');
   next();
 });
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1d' }));
