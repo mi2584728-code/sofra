@@ -245,12 +245,12 @@
     let detail = '';
     if (open) {
       const d = await api('/counts/' + open.id);
-      detail = `<div class="card"><b>الجرد المفتوح #${open.id} — ${d.count.fill}</b>
+      detail = `<div class="card"><b>الجرد المفتوح #${open.id}${d.count.day ? ' — ' + d.count.day : ''}${d.count.by ? ' — ' + d.count.by : ''}</b>
         <p class="muted">فرق القيمة: ${money(d.variance_value)}</p>
         <div class="table-wrap"><table><thead><tr><th>المكوّن</th><th>المتوقع</th><th>الفعلي</th><th>الفرق</th></tr></thead><tbody>
-        ${d.lines.map((l) => `<tr><td>${l.name}</td><td>${fmt(l.expected)} ${l.unit}</td>
+        ${(d.lines || []).map((l) => `<tr><td>${l.name}</td><td>${fmt(l.expected)} ${l.unit}</td>
           <td><input class="cnt-in" data-ing="${l.ingredient_id}" type="number" step="0.01" value="${l.counted ?? ''}" style="width:90px"></td>
-          <td>${l.counted === null ? '—' : fmt(l.diff)}</td></tr>`).join('')}</tbody></table></div>
+          <td>${l.counted === null ? '—' : fmt(l.diff)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">مفيش بنود في الجرد ده</td></tr>'}</tbody></table></div>
         <button class="btn primary" id="cnt-apply" style="margin-top:8px">تطبيق الفروق على المخزون</button></div>`;
     }
     $('#view').innerHTML = `<div class="row between"><h2>الجرد الفعلي</h2><button class="btn sm primary" id="cnt-new">جرد جديد</button></div>${detail}
