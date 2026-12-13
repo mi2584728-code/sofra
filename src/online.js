@@ -149,7 +149,7 @@ r.get('/reserve', (req, res) => {
     <button class="btn primary wide" id="r-send">تأكيد الحجز</button>
     <p id="r-err" class="err" role="alert"></p>
   </div>
-  <p class="muted small">القاعات المتاحة: ${zones.map((z) => esc(z.zone) + ' (' + z.c + ')').join(' · ')}</p>
+  <p class="muted small">${s.phone ? 'للاستفسار: ' + esc(s.phone) : 'نسخة تجريبية — مفيش رقم حقيقي متسجل'} · القاعات المتاحة: ${zones.map((z) => esc(z.zone) + ' (' + z.c + ')').join(' · ')}</p>
 </div>
 <script>
 const $ = (x) => document.querySelector(x);
@@ -183,7 +183,7 @@ r.get('/track/:no', (req, res) => {
     ${lines.map((l) => `<div class="row-between"><span>${esc(l.name)} × ${esc(l.qty)}</span><b>${fmt(l.price * l.qty)}</b></div>`).join('')}
     <hr><div class="row-between big"><span>الإجمالي</span><b>${fmt(o.total)} ${esc(s.currency || 'ج.م')}</b></div>
   </div>
-  <p class="muted small">احتفظ بالرقم ده. لو محتاج تعدّل، كلمنا على ${esc(s.phone || '')}.</p>
+  <p class="muted small">احتفظ بالرقم ده${s.phone ? '، ولو محتاج تعدّل كلمنا على ' + esc(s.phone) : ''}.</p>
   <p><a class="btn ghost" href="/menu">رجوع للقائمة</a></p>
 </div>`));
 });
