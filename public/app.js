@@ -192,6 +192,27 @@ function applyNavPerms() {
   if (!canArea(NAV_AREA[name])) location.hash = '#/dashboard';
 }
 
+
+/* مودال إدخال جوهري بدل نوافذ prompt() بتاعة المتصفح */
+function askModal(title, fields, note = '') {
+  return new Promise((resolve) => {
+    const body = fields.map((f) => (f.options
+      ? `<label>${f.label}<select id="${f.id}">${f.options.map((o) => `<option value="${o.v}" ${String(o.v) === String(f.value) ? 'selected' : ''}>${o.t}</option>`).join('')}</select></label>`
+      : `<label>${f.label}<input id="${f.id}" type="${f.type || 'text'}" value="${f.value == null ? '' : f.value}" ${f.step ? `step="${f.step}"` : ''} ${f.placeholder ? `placeholder="${f.placeholder}"` : ''}></label>`)).join('')
+      + (note ? `<p class="muted small">${note}</p>` : '')
+      + '<div class="row" style="margin-top:10px"><button class="btn primary" id="ask-ok">تأكيد</button><button class="btn ghost" id="ask-cancel">إلغاء</button></div>';
+    modal(title, body, () => {
+      $('#ask-ok').onclick = () => {
+        const out = {};
+        fields.forEach((f) => { out[f.id] = $('#\'' + f.id + '\'').value; });
+        closeModal();
+        resolve(out);
+      };
+      $('#ask-cancel').onclick = () => { closeModal(); resolve(null); };
+    });
+  });
+}
+
 const VIEWS = {};
 async function route() {
   const name = (location.hash.replace('#/', '') || 'dashboard').split('?')[0];
@@ -286,8 +307,8 @@ VIEWS.pos = async function () {
 
 function drawItems(q) {
   const list = S.items.filter((i) => (!S.cat || i.cat_id === S.cat) && (!q || i.name.includes(q) || (i.name_en || '').toLowerCase().includes(q.toLowerCase())));
-  $('#pos-items').innerHTML = list.map((i) => `<div class="item-card" data-id="${i.id}" data-name="${i.name}">
-    ${pic(i.image)}<div class="name">${i.name}</div><div class="price">${money(i.price)}</div></div>`).join('')
+  $('#pos-items').innerHTML = list.map((i) => `<button type="button" class="item-card" data-id="${i.id}" data-name="${i.name}">
+    ${pic(i.image)}<span class="name">${i.name}</span><span class="price">${money(i.price)}</span></button>`).join('')
     || '<p class="muted">لا أصناف مطابقة</p>';
   $$('.item-card').forEach((c) => c.addEventListener('click', () => addItem(Number(c.dataset.id))));
 }
@@ -422,7 +443,7 @@ VIEWS.tables = async function () {
     <div class="row between"><h2>مخطط الصالة</h2>
       <div class="row"><button class="btn sm" id="add-table">+ طاولة</button><button class="btn sm" id="add-res">+ حجز</button></div></div>
     ${zones.map((z) => `<div class="section-head"><h3>${z}</h3><span class="muted">${t.tables.filter((x) => x.zone === z).length} طاولة</span></div>
-      <div class="floor">${t.tables.filter((x) => x.zone === z).map((x) => `<div class="table-tile ${x.status}" data-id="${x.id}">
+      <div class="floor">${t.tables.filter((x) => x.zone === z).map((x) => `<div class="table-tile ${x.status}" data-id="${x.id}" role="button" tabindex="0">
         <div class="n">${x.name}</div><div class="s">${x.seats} أفراد</div>
         <div class="s">${x.open_order ? x.open_order : (x.status === 'free' ? 'فارغة' : badge(x.status))}</div>
         ${x.open_total ? `<div class="s"><b>${money(x.open_total)}</b></div>` : ''}</div>`).join('')}</div>`).join('')}
@@ -430,7 +451,10 @@ VIEWS.tables = async function () {
       ${table(['الاسم', 'الهاتف', 'الأفراد', 'الوقت', 'الطاولة', 'الحالة', ''],
         res.reservations.map((r) => [r.name, r.phone || '—', r.guests, dt(r.at), r.table_name || '—', badge(r.status),
           `<button class="btn sm" data-res="${r.id}">تغيير</button>`]))}</div>`;
-  $$('.table-tile').forEach((el) => el.onclick = () => tableMenu(Number(el.dataset.id)));
+  $$('.table-tile').forEach((el) => {
+    el.onclick = () => tableMenu(Number(el.dataset.id));
+    el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tableMenu(Number(el.dataset.id)); } };
+  });
   $('#add-table').onclick = () => modal('طاولة جديدة', `
     <label>الاسم<input id="t-name" placeholder="ط13"></label>
     <label>المنطقة<input id="t-zone" value="الصالة الرئيسية"></label>
@@ -443,8 +467,10 @@ VIEWS.tables = async function () {
   });
   $('#add-res').onclick = () => reservationModal(t.tables);
   $$('[data-res]').forEach((b) => b.onclick = async () => {
-    const st = prompt('الحالة: booked / seated / cancelled / no_show', 'seated');
-    if (!st) return;
+    const ans = await askModal('تغيير حالة الحجز', [{ id: 'st', label: 'الحالة', type: 'select', value: 'seated',
+      options: [{ v: 'booked', t: 'محجوز' }, { v: 'seated', t: 'وصل' }, { v: 'cancelled', t: 'ملغي' }, { v: 'no_show', t: 'لم يحضر' }] }]);
+    if (!ans) return;
+    const st = ans.st;
     await api('/reservations/' + b.dataset.res + '/status', { method: 'POST', body: { status: st } });
     VIEWS.tables();
   });
@@ -475,7 +501,8 @@ function tableMenu(id) {
       if ($('#move-table')) $('#move-table').onclick = async () => {
         const o = await api('/orders?status=open&limit=50');
         const hit = o.orders.find((x) => x.no === table_.open_order);
-        const target = prompt('رقم الطاولة الهدف:');
+        const ans = await askModal('نقل الطلب لطاولة تانية', [{ id: 't', label: 'رقم الطاولة الهدف', type: 'number', value: '' }]);
+        const target = ans ? ans.t : '';
         if (hit && target) { await api('/orders/' + hit.id + '/move', { method: 'POST', body: { table_id: Number(target) } }); closeModal(); VIEWS.tables(); }
       };
       $('#res-here').onclick = () => { closeModal(); reservationModal(null, id); };
@@ -578,8 +605,9 @@ async function orderModal(id) {
       await api(`/orders/${o.id}/void`, { method: 'POST', body: { reason: 'إلغاء يدوي' } }); closeModal(); route();
     };
     if ($('#om-refund')) $('#om-refund').onclick = async () => {
-      const amount = prompt('مبلغ الاسترجاع:', o.total);
-      if (!amount) return;
+      const ans = await askModal('استرجاع مبلغ', [{ id: 'a', label: 'المبلغ', type: 'number', value: o.total, step: '0.01' }], 'إجمالي الطلب ' + money(o.total));
+      if (!ans || ans.a === '') return;
+      const amount = ans.a;
       try { await api(`/orders/${o.id}/refund`, { method: 'POST', body: { amount: Number(amount) } }); toast('تم الاسترجاع', 'ok'); closeModal(); } catch (e) { toast(e.message, 'bad'); }
     };
     $$('[data-void]').forEach((b) => b.onclick = async () => {
@@ -587,7 +615,10 @@ async function orderModal(id) {
     });
     $('#om-split').onclick = async () => {
       const ids = o.items.filter((i) => i.status !== 'void').map((i) => i.id);
-      const picked = prompt('أرقام البنود المطلوب فصلها (مفصولة بفاصلة):\n' + o.items.map((i) => i.id + ': ' + i.name).join('\n'));
+      const ans = await askModal('فصل بنود على فاتورة جديدة',
+        [{ id: 'ids', label: 'أرقام البنود مفصولة بفاصلة', type: 'text', placeholder: 'مثال: 12,13' }],
+        o.items.map((i) => i.id + ': ' + i.name).join(' · '));
+      const picked = ans ? ans.ids : '';
       if (!picked) return;
       try {
         await api(`/orders/${o.id}/split`, { method: 'POST', body: { item_ids: picked.split(',').map(Number) } });
@@ -888,11 +919,13 @@ VIEWS.customers = async function () {
       ${table(['الطلب', 'النوع', 'الإجمالي', 'الحالة', 'التاريخ'], h.orders.map((o) => [o.no, badge(o.type), money(o.total), badge(o.status), dt(o.created)]))}`,
       () => {
         $('#pt-add').onclick = async () => {
-          const p = prompt('عدد النقاط المضافة:', '10');
+          const ans = await askModal('إضافة نقاط', [{ id: 'p', label: 'عدد النقاط', type: 'number', value: 10 }]);
+          const p = ans ? ans.p : '';
           if (p) { await api('/customers/' + h.customer.id + '/points', { method: 'POST', body: { points: Number(p) } }); closeModal(); VIEWS.customers(); }
         };
         $('#pt-use').onclick = async () => {
-          const p = prompt('عدد النقاط المستخدمة:', '10');
+          const ans = await askModal('استخدام نقاط', [{ id: 'p', label: 'عدد النقاط', type: 'number', value: 10 }]);
+          const p = ans ? ans.p : '';
           if (p) { try { await api('/customers/' + h.customer.id + '/points', { method: 'POST', body: { points: -Number(p), kind: 'redeem' } }); closeModal(); VIEWS.customers(); } catch (e) { toast(e.message, 'bad'); } }
         };
       });
@@ -931,8 +964,9 @@ VIEWS.cash = async function () {
           s.expected === null ? '—' : money(s.expected), s.counted === null ? '—' : money(s.counted),
           s.diff === null ? '—' : `<b class="${s.diff < 0 ? 'bad' : 'ok'}">${money(s.diff)}</b>`]))}</div>`;
   if ($('#c-open')) $('#c-open').onclick = async () => {
-    const v = prompt('عهدة بداية الوردية:', '500');
-    if (v === null) return;
+    const ans = await askModal('فتح وردية', [{ id: 'v', label: 'عهدة بداية الوردية', type: 'number', value: 500 }]);
+    if (!ans) return;
+    const v = ans.v;
     try { await api('/shifts/open', { method: 'POST', body: { opening: Number(v) } }); toast('تم فتح الوردية', 'ok'); route(); } catch (e) { toast(e.message, 'bad'); }
   };
   if ($('#c-close')) $('#c-close').onclick = () => modal('تقفيل الوردية', `
@@ -948,12 +982,18 @@ VIEWS.cash = async function () {
     };
   });
   if ($('#c-in')) $('#c-in').onclick = async () => {
-    const v = prompt('مبلغ الإيداع:', '100'); if (!v) return;
+    const ans = await askModal('إيداع نقدي', [{ id: 'v', label: 'المبلغ', type: 'number', value: 100, step: '0.01' }]);
+    if (!ans || ans.v === '') return;
+    const v = ans.v;
     await api('/cash/move', { method: 'POST', body: { type: 'in', amount: Number(v) } }); route();
   };
   if ($('#c-out')) $('#c-out').onclick = async () => {
-    const v = prompt('مبلغ السحب:', '100'); if (!v) return;
-    const r = prompt('السبب:', 'مشتريات سريعة') || '';
+    const ans = await askModal('سحب نقدي', [
+      { id: 'v', label: 'المبلغ', type: 'number', value: 100, step: '0.01' },
+      { id: 'r', label: 'السبب', type: 'text', value: 'مشتريات سريعة' }]);
+    if (!ans || ans.v === '') return;
+    const v = ans.v;
+    const r = ans.r || '';
     await api('/cash/move', { method: 'POST', body: { type: 'out', amount: Number(v), reason: r } }); route();
   };
   if ($('#c-z')) $('#c-z').onclick = () => window.open('/api/cash/zreport?day=' + dayStr(), '_blank');
