@@ -169,14 +169,16 @@ check([45, 46, 47, 48, 49, 50, 294, 295, 296, 297], 'إدارة الموظفين
   must(audit.json.rows.some((r) => r.action === 'login'));
 });
 check([51, 52, 53, 54, 55, 56, 57, 58, 59], 'سجل التدقيق يغطي العمليات', async () => {
-  const a = (await get('/api/audit')).json.rows;
+  const first = (await get('/api/audit')).json;
+  const a = first.rows;
   const kinds = new Set(a.map((r) => r.action));
   must(kinds.has('login'));
-  const rows = a.length;
+  const rows = first.total;
   const cat = await post('/api/categories', { name: 'قسم تدقيق ' + uid });
   await del('/api/categories/' + cat.json.id);
-  const a2 = (await get('/api/audit')).json.rows;
-  must(a2.length > rows, 'السجل لا ينمو');
+  const second = (await get('/api/audit')).json;
+  const a2 = second.rows;
+  must(second.total > rows, 'السجل لا ينمو');
   must(a2.some((r) => r.entity === 'category'));
 });
 check([32, 35], 'دخول سريع وخروج', async () => {
