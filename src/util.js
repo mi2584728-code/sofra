@@ -59,6 +59,9 @@ function deductStock(orderId, userId) {
 
 // إصدار الأصول: بيتحسب من تاريخ تعديل الملفات، فالمتصفح بياخد النسخة الجديدة بعد كل نشر
 function assetVersion() {
+  // رقم كوميت النشر لو متاح — بيضمن إن اسم الملف يتغير مع كل نشر
+  const sha = (process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || '').trim();
+  if (sha) return sha.slice(0, 8);
   const fs = require('fs');
   const path = require('path');
   const base = path.join(__dirname, '..', 'public');
