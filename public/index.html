@@ -43,9 +43,10 @@
 </div>
 
 <a class="skip" href="#view">تخطَّ للمحتوى</a>
+<div id="nav-backdrop" class="nav-backdrop" hidden></div>
 <div id="app" hidden>
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><span class="brand-logo">🍽️</span><span>سفرة</span></div>
+    <div class="brand"><span class="brand-logo">🍽️</span><span>سفرة</span><button id="nav-close" class="icon-btn nav-close" aria-label="قفل القائمة">✕</button></div>
     <nav id="nav">
       <a href="#/dashboard" data-view="dashboard"><span>📊</span> اللوحة</a>
       <a href="#/pos" data-view="pos"><span>🧾</span> نقطة البيع</a>
@@ -70,7 +71,7 @@
     </div>
   </aside>
   <header class="topbar">
-    <button id="menu-btn" class="icon-btn" aria-label="فتح القائمة" aria-expanded="false">☰</button>
+    <button id="menu-btn" class="icon-btn" aria-label="فتح القائمة" aria-expanded="false" aria-controls="sidebar">☰</button>
     <div class="topbar-title" id="page-title">اللوحة</div>
     <div class="topbar-right">
       <span id="shift-pill" class="pill"></span>
