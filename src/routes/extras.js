@@ -93,14 +93,17 @@ r.get('/qr/:table', (req, res) => {
   const t = db.prepare('SELECT * FROM tables WHERE id=?').get(Number(req.params.table));
   if (!t) return res.status(404).send('الطاولة غير موجودة');
   const s = settings();
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
   const url = '/menu?table=' + t.id;
-  const svg = qrSvg(url);
+  const full = proto + '://' + host + url;
+  const svg = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(full)}" alt="QR ${t.name}" width="240" height="240">`;
   res.send(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>QR ${t.name}</title>
 <link rel="stylesheet" href="/site.css"><style>body{background:#fff}.qr-card{max-width:420px;margin:30px auto;text-align:center;border:2px dashed #b45309;border-radius:20px;padding:24px}
 svg{width:240px;height:240px}</style></head><body><div class="qr-card">
 <h1>${t.name}</h1><p class="muted">${t.zone} · ${t.seats} أفراد</p>${svg}
 <p>امسح الكود تشوف قائمة ${s.name || 'سفرة'} وتطلب من موبايلك</p>
-<p class="muted small">${url}</p><p><a class="btn ghost" href="/menu">فتح القائمة</a></p></div></body></html>`);
+<p class="muted small" dir="ltr">${full}</p><p><a class="btn ghost" href="/menu">فتح القائمة</a></p></div></body></html>`);
 });
 
 // QR بسيط بدون مكتبات: مصفوفة من الرابط (نسخة توضيحية بسيطة تعمل أوفلاين)
