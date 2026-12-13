@@ -6,7 +6,7 @@ const ROLES = {
   cashier: ['orders', 'pay', 'customers', 'cash', 'menu:read', 'tables', 'delivery', 'shifts'],
   waiter: ['orders', 'tables', 'menu:read', 'customers', 'delivery'],
   kitchen: ['kitchen', 'menu:read'],
-  store: ['stock', 'purchases', 'suppliers', 'reports'],
+  store: ['stock', 'purchases', 'suppliers'], // المخزن مايشوفش تقارير مالية — قرار المالك
 };
 const can = (role, area) => (ROLES[role] || []).includes('*') || (ROLES[role] || []).includes(area);
 
