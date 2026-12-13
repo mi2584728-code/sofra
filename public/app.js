@@ -223,6 +223,7 @@ async function route() {
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   document.body.classList.remove('nav-open');
+  if (name !== 'kitchen') kdsStop();
   const titles = { dashboard: 'اللوحة', pos: 'نقطة البيع', tables: 'الطاولات', orders: 'الطلبات', kitchen: 'شاشة المطبخ',
     delivery: 'التوصيل', menu: 'القائمة', stock: 'المخزون', purchases: 'المشتريات', staff: 'الموظفون',
     customers: 'العملاء', cash: 'الخزنة والتقفيل', reports: 'التقارير', settings: 'الإعدادات', ideas: 'أفكار التطوير' };
@@ -636,13 +637,68 @@ async function orderModal(id) {
   });
 }
 
+
+/* ---------- شاشة مطبخ تفضل صاحية: Wake Lock + تحديث تلقائي + تنبيه صوتي ---------- */
+const KDS = { timer: null, lock: null, seen: new Set() };
+function kdsBeep() {
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const ctx = new C(); const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+    o.start(); o.stop(ctx.currentTime + 0.55);
+  } catch (e) {}
+}
+async function kdsLock() {
+  try {
+    if (!('wakeLock' in navigator)) return false;
+    if (KDS.lock) return true;
+    KDS.lock = await navigator.wakeLock.request('screen');
+    KDS.lock.addEventListener('release', () => { KDS.lock = null; });
+    return true;
+  } catch (e) { return false; }
+}
+function kdsStop() {
+  if (KDS.timer) { clearInterval(KDS.timer); KDS.timer = null; }
+  if (KDS.lock) { try { KDS.lock.release(); } catch (e) {} KDS.lock = null; }
+}
+async function kdsStart(tickets) {
+  kdsStop();
+  const ids = tickets.map((t) => t.id);
+  if (!KDS.seen.size) ids.forEach((id) => KDS.seen.add(id));
+  else {
+    const fresh = ids.filter((id) => !KDS.seen.has(id));
+    ids.forEach((id) => KDS.seen.add(id));
+    if (fresh.length) { kdsBeep(); toast('تذكرة جديدة في المطبخ', 'ok'); }
+  }
+  const on = await kdsLock();
+  const pill = document.getElementById('k-lock');
+  if (pill) { pill.textContent = on ? 'الشاشة مش هتنام ✅' : 'الشاشة ممكن تنام — دوس لتثبيتها'; pill.dataset.on = on ? '1' : '0'; }
+  KDS.timer = setInterval(async () => {
+    if (document.hidden || S.view !== 'kitchen') return;
+    try {
+      const out = await api('/kitchen');
+      const now = out.tickets.map((t) => t.id);
+      const fresh = now.filter((id) => !KDS.seen.has(id));
+      now.forEach((id) => KDS.seen.add(id));
+      if (fresh.length) { kdsBeep(); toast('تذكرة جديدة في المطبخ', 'ok'); }
+      if (S.view === 'kitchen') VIEWS.kitchen();
+    } catch (e) {}
+  }, 20000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.view === 'kitchen') kdsLock(); });
+
 /* ---------- شاشة المطبخ ---------- */
 VIEWS.kitchen = async function () {
   const out = await api('/kitchen');
   $('#view').innerHTML = `
     <div class="row between"><h2>تذاكر المطبخ</h2>
       <div class="row"><span class="muted" id="k-clock">${new Date().toLocaleTimeString('ar-EG')}</span>
+      <button class="btn sm" id="k-lock" data-on="0">الشاشة مش هتنام</button>
       <button class="btn sm" id="k-refresh">تحديث</button></div></div>
+    <p class="muted small">الشاشة بتتحدث لوحدها كل ٢٠ ثانية وبترن لما تيجي تذكرة جديدة. سيبها مفتوحة على تابلت المطبخ.</p>
     <div class="kds" id="kds">${out.tickets.map((t) => `<div class="ticket ${t.mins > 20 ? 'late' : ''}">
       <header><span>${t.no}</span><span>${t.table_name || t.type} · ${t.mins} د</span></header>
       ${t.items.map((i) => `<div class="t-line ${i.status === 'ready' ? 'done' : ''}">
@@ -651,6 +707,8 @@ VIEWS.kitchen = async function () {
       <div class="t-foot"><button class="btn sm primary" data-bump="${t.id}">إنهاء التذكرة</button></div>
     </div>`).join('') || '<p class="muted">لا تذاكر في الانتظار — كل الطلبات تحت السيطرة 👌</p>'}</div>`;
   $('#k-refresh').onclick = VIEWS.kitchen;
+  $('#k-lock').onclick = async () => { await kdsLock(); VIEWS.kitchen(); };
+  kdsStart(out.tickets);
   $$('[data-item]').forEach((b) => b.onclick = async () => {
     const [o, i] = b.dataset.item.split(':');
     await api(`/kitchen/${o}/item/${i}`, { method: 'POST', body: { status: 'ready' } }); VIEWS.kitchen();
