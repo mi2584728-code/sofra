@@ -135,7 +135,7 @@
   VIEWS.heatmap = async function () {
     const h = await api('/insight/heatmap');
     const max = Math.max(1, ...h.grid.flat());
-    $('#view').innerHTML = `<div class="card"><b>ذروة البيع: ${h.peak.day} الساعة ${h.peak.hour}:00</b>
+    $('#view').innerHTML = `<div class="card"><b>ذروة البيع: ${arDate(h.peak.day)} الساعة ${arText(h.peak.hour)}:٠٠</b>
       <div class="heat">${h.grid.map((row, d) => `<div class="heat-row"><span class="heat-day">${h.days[d]}</span>
         ${row.map((v, hr) => `<span class="heat-cell" title="${h.days[d]} ${hr}:00 — ${money(v)}" style="opacity:${(v / max).toFixed(2)}">${v ? Math.round(v / 100) : ''}</span>`).join('')}</div>`).join('')}
       <p class="muted small">كل خلية ساعة، والرقم مئات الجنيهات. الغامق أكتر بيعًا.</p></div>`;
@@ -285,7 +285,7 @@
     let detail = '';
     if (open) {
       const d = await api('/counts/' + open.id);
-      detail = `<div class="card"><b>الجرد المفتوح #${open.id}${d.count.day ? ' — ' + d.count.day : ''}${d.count.by ? ' — ' + d.count.by : ''}</b>
+      detail = `<div class="card"><b>الجرد المفتوح #${arText(open.id)}${d.count.day ? ' — ' + arDate(d.count.day) : ''}${d.count.by ? ' — ' + d.count.by : ''}</b>
         <p class="muted">فرق القيمة: ${money(d.variance_value)}</p>
         <div class="table-wrap"><table><thead><tr><th>المكوّن</th><th>المتوقع</th><th>الفعلي</th><th>الفرق</th></tr></thead><tbody>
         ${(d.lines || []).map((l) => `<tr><td data-label="المكوّن">${l.name}</td><td data-label="المتوقع">${fmt(l.expected)} ${l.unit}</td>
@@ -321,7 +321,7 @@
   /* ---------- قائمة التحضير ---------- */
   VIEWS.prep = async function () {
     const d = await api('/prep-list');
-    $('#view').innerHTML = `<h2>قائمة التحضير — ${d.day}</h2>
+    $('#view').innerHTML = `<h2>قائمة التحضير — ${arDate(d.day)}</h2>
       <p class="muted">إجمالي الوحدات المطلوب تحضيرها: ${fmt(d.total_prep)}</p>
       <div class="card pad0">${table(['الصنف', 'اتباع النهاردة', 'المتوقع', 'المطلوب تحضيره'], d.items.map((i) => [i.name, fmt(i.sold), fmt(i.expected), '<b>' + fmt(i.prep) + '</b>']))}</div>`;
   };
