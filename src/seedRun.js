@@ -105,14 +105,15 @@ function seedHistory() {
         const fee = type === 'delivery' ? 15 + Math.floor(rnd() * 3) * 5 : 0;
         const svcAmt = type === 'dine_in' ? money((sub - disc) * svc / 100) : 0;
         const taxAmt = money((sub - disc + svcAmt) * tax / 100);
-        const total = money(sub - disc + svcAmt + taxAmt + fee);
+        const tipAmt = rnd() < 0.3 ? 10 : 0;
+        const total = money(sub - disc + svcAmt + taxAmt + fee + tipAmt);
         counter++;
         const info = insO.run({
           no: 'SOF-' + String(1000 + counter), type, table_id: type === 'dine_in' ? 1 + Math.floor(rnd() * 20) : null,
           customer_id: type === 'delivery' ? 1 + Math.floor(rnd() * 6) : null,
           staff_id: waiters[Math.floor(rnd() * waiters.length)], guests: 1 + Math.floor(rnd() * 4),
           subtotal: money(sub), discount: disc, service: svcAmt, tax: taxAmt, delivery_fee: fee,
-          tip: rnd() < 0.3 ? 10 : 0, total, pay_method: rnd() < 0.5 ? 'cash' : (rnd() < 0.7 ? 'card' : 'wallet'),
+          tip: tipAmt, total, pay_method: rnd() < 0.5 ? 'cash' : (rnd() < 0.7 ? 'card' : 'wallet'),
           created: iso(at), closed_at: iso(at.getTime() + 45 * 60000),
         });
         lines.forEach((r) => insOI.run(info.lastInsertRowid, r[0], r[1], r[2], r[3], r[4], '[]', 'served', r[5], iso(at)));
