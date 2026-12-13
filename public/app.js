@@ -886,7 +886,7 @@ VIEWS.delivery = async function () {
 VIEWS.menu = async function () {
   const [items, cats] = await Promise.all([api('/items'), api('/categories')]);
   $('#view').innerHTML = `
-    <div class="row between"><h2>الأصناف (${items.items.length})</h2>
+    <div class="row between"><h2>الأصناف (${fmt(items.items.length)})</h2>
       <div class="row"><button class="btn sm" id="m-bulk">تعديل أسعار جماعي</button>
       <button class="btn sm primary" id="m-add">+ صنف جديد</button><button class="btn sm" id="c-add">+ قسم</button></div></div>
     <div class="card" style="margin:10px 0">
@@ -1014,7 +1014,7 @@ VIEWS.purchases = async function () {
     <div class="row between"><h2>أوامر الشراء</h2>
       <div class="row"><button class="btn sm" id="p-sup">+ مورد</button><button class="btn sm primary" id="p-add">+ أمر شراء</button></div></div>
     <div class="card pad0" style="margin-top:10px">${table(['الرقم', 'المورد', 'التاريخ', 'البنود', 'الإجمالي', 'الحالة', ''],
-      pur.purchases.map((p) => [p.no, p.supplier || '—', p.day, p.lines, money(p.total), badge(p.status),
+      pur.purchases.map((p) => [p.no, p.supplier || '—', arText(p.day), p.lines, money(p.total), badge(p.status),
         p.status === 'pending' ? `<button class="btn sm ok" data-recv="${p.id}">استلام</button>` : '']))}</div>
     <h2 style="margin-top:18px">الموردون</h2>
     <div class="card pad0">${table(['المورد', 'الهاتف', 'العنوان', 'عدد المكوّنات', 'إجمالي المشتريات'],
@@ -1053,7 +1053,7 @@ VIEWS.staff = async function () {
   const [users, shifts, att] = await Promise.all([api('/users'), api('/shifts'), api('/attendance')]);
   const roles = { owner: 'مالك', manager: 'مدير', cashier: 'كاشير', waiter: 'ويتر', kitchen: 'مطبخ', store: 'مخزن' };
   $('#view').innerHTML = `
-    <div class="row between"><h2>الموظفون (${users.users.length})</h2>
+    <div class="row between"><h2>الموظفون (${fmt(users.users.length)})</h2>
       <div class="row"><button class="btn sm" id="u-att">تسجيل حضور</button><button class="btn sm primary" id="u-add">+ موظف</button></div></div>
     <div class="card pad0">${table(['الاسم', 'المستخدم', 'الدور', 'الهاتف', 'الحالة', ''],
       users.users.map((u) => [u.name, u.username, roles[u.role] || u.role, u.phone || '—', u.active ? badge('ready') : badge('void'),
@@ -1097,7 +1097,7 @@ function userModal(u) {
 VIEWS.customers = async function () {
   const out = await api('/customers');
   $('#view').innerHTML = `
-    <div class="row between"><h2>العملاء (${out.customers.length})</h2><button class="btn sm primary" id="cu-add">+ عميل</button></div>
+    <div class="row between"><h2>العملاء (${fmt(out.customers.length)})</h2><button class="btn sm primary" id="cu-add">+ عميل</button></div>
     <input id="cu-search" placeholder="🔍 دوّر بالاسم أو الموبايل" style="margin-top:10px">
     <div class="card pad0" id="cu-table" style="margin-top:10px"></div>`;
   const drawCu = (q) => {
