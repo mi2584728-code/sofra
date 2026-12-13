@@ -53,7 +53,7 @@ app.use(express.json({ limit: '12mb' }));
 // كاش: الصور والأصول الثابتة تُحفظ في المتصفح
 app.use((req, res, next) => {
   if (req.path.startsWith('/img/')) res.setHeader('cache-control', 'public, max-age=2592000, immutable');
-  else if (/\.(css|js|webmanifest|woff2?)$/.test(req.path)) res.setHeader('cache-control', 'public, max-age=86400');
+  else if (/\.(css|js|webmanifest|woff2?)$/.test(req.path)) res.setHeader('cache-control', 'public, max-age=3600, must-revalidate');
   else if (req.path === '/' || /\.html?$/.test(req.path) || !/\./.test(req.path)) res.setHeader('cache-control', 'no-cache');
   next();
 });
