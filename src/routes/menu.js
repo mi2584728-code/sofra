@@ -284,6 +284,32 @@ r.delete('/zones/:id', guard('menu'), (req, res) => {
 // ---------- الإعدادات ----------
 r.get('/settings', guard(), (req, res) => res.json({ settings: settings() }));
 
+// ---------- الطابعات ----------
+r.get('/printers', guard(), (req, res) => {
+  res.json({ printers: db.prepare('SELECT * FROM printers ORDER BY id').all() });
+});
+r.post('/printers', guard('settings'), (req, res) => {
+  const b = req.body || {};
+  if (!b.name) return res.status(400).json({ error: 'اسم الطابعة مطلوب' });
+  const kind = ['receipt', 'kitchen', 'bar'].includes(b.kind) ? b.kind : 'receipt';
+  const info = db.prepare('INSERT INTO printers (name,kind,station,active,created) VALUES (?,?,?,?,?)')
+    .run(String(b.name).slice(0, 60), kind, String(b.station || '').slice(0, 40), 1, now());
+  res.status(201).json({ id: info.lastInsertRowid });
+});
+r.put('/printers/:id', guard('settings'), (req, res) => {
+  const b = req.body || {};
+  const row = db.prepare('SELECT * FROM printers WHERE id=?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'الطابعة غير موجودة' });
+  db.prepare('UPDATE printers SET name=?, kind=?, station=?, active=? WHERE id=?')
+    .run(String(b.name || row.name).slice(0, 60), ['receipt', 'kitchen', 'bar'].includes(b.kind) ? b.kind : row.kind,
+      String(b.station == null ? row.station : b.station).slice(0, 40), b.active === undefined ? row.active : (b.active ? 1 : 0), row.id);
+  res.json({ ok: true });
+});
+r.delete('/printers/:id', guard('settings'), (req, res) => {
+  db.prepare('DELETE FROM printers WHERE id=?').run(req.params.id);
+  res.json({ ok: true });
+});
+
 r.put('/settings', guard('menu'), (req, res) => {
   const body = req.body || {};
   const up = db.prepare('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)');
