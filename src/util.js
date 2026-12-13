@@ -57,4 +57,16 @@ function deductStock(orderId, userId) {
   }));
 }
 
-module.exports = { ROLES, can, settings, audit, nextNo, recalc, deductStock };
+// إصدار الأصول: بيتحسب من تاريخ تعديل الملفات، فالمتصفح بياخد النسخة الجديدة بعد كل نشر
+function assetVersion() {
+  const fs = require('fs');
+  const path = require('path');
+  const base = path.join(__dirname, '..', 'public');
+  let v = 0;
+  ['app.js', 'round2.js', 'style.css', 'site.css'].forEach((f) => {
+    try { v = Math.max(v, fs.statSync(path.join(base, f)).mtimeMs); } catch (e) { /* تجاهل */ }
+  });
+  return String(Math.round(v / 1000));
+}
+
+module.exports = { ROLES, can, settings, audit, nextNo, recalc, deductStock, assetVersion };
