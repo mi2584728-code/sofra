@@ -1074,7 +1074,7 @@ VIEWS.staff = async function () {
         shifts.shifts.slice(0, 8).map((s) => [s.staff || '—', dt(s.opened_at), s.closed_at ? dt(s.closed_at) : 'مفتوحة',
           money(s.opening), s.diff === null ? '—' : money(s.diff)]))}</div>
       <div class="card"><h3>حضور اليوم</h3>${table(['الموظف', 'الحضور', 'الانصراف', 'الساعات'],
-        att.rows.map((a) => [a.name, dt(a.in_at), a.out_at ? dt(a.out_at) : '—', a.hours ? fmt(a.hours) + ' س' : '—']))}</div>
+        att.rows.map((a) => [a.name, dt(a.in_at), a.out_at ? dt(a.out_at) : '—', a.out_at ? fmt(a.hours || 0) + ' س' : '—']))}</div>
     </div>`;
   $('#u-add').onclick = () => userModal(null);
   $$('[data-u]').forEach((b) => b.onclick = () => userModal(users.users.find((u) => String(u.id) === b.dataset.u)));
