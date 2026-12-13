@@ -204,7 +204,7 @@ function askModal(title, fields, note = '') {
     modal(title, body, () => {
       $('#ask-ok').onclick = () => {
         const out = {};
-        fields.forEach((f) => { out[f.id] = $('#\'' + f.id + '\'').value; });
+        fields.forEach((f) => { out[f.id] = document.getElementById(f.id).value; });
         closeModal();
         resolve(out);
       };
