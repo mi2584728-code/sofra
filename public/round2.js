@@ -82,10 +82,10 @@
     const [k, cmp, an] = await Promise.all([api('/insight/kpis'), api('/insight/compare'), api('/insight/anomalies')]);
     $('#view').innerHTML = `
       <div class="grid k4">
-        ${stat('مبيعات النهاردة', money(k.today.sales), k.today.orders + ' طلب')}
+        ${stat('مبيعات النهاردة', money(k.today.sales), fmt(k.today.orders) + ' طلب')}
         ${stat('متوسط الفاتورة', money(k.today.avg_ticket), 'إمبارح ' + money(k.yesterday.avg_ticket))}
         ${stat('التغيير عن إمبارح', (k.delta_pct >= 0 ? '+' : '') + fmt(k.delta_pct) + '%', k.yesterday.sales ? 'إمبارح ' + money(k.yesterday.sales) : '')}
-        ${stat('قيمة المخزون', money(k.stock_value), k.low_stock + ' مكوّن تحت الحد')}
+        ${stat('قيمة المخزون', money(k.stock_value), fmt(k.low_stock) + ' مكوّن تحت الحد')}
       </div>
       <div class="grid k3" style="margin-top:10px">
         ${stat('طلبات مفتوحة', fmt(k.open_orders))}
@@ -109,7 +109,7 @@
   /* ---------- ABC ---------- */
   VIEWS.abc = async function () {
     const a = await api('/insight/abc');
-    $('#view').innerHTML = `<div class="grid k4">${['A', 'B', 'C'].map((c) => stat('فئة ' + c, a.classes[c])).join('')}${stat('إجمالي', money(a.total))}</div>
+    $('#view').innerHTML = `<div class="grid k4">${['A', 'B', 'C'].map((c) => stat('فئة ' + c, fmt(a.classes[c]))).join('')}${stat('إجمالي', money(a.total))}</div>
       <div class="card">${table(['الصنف', 'إيراد', 'كمية', 'ربح', 'نسبة', 'تراكمي', 'فئة'],
         a.items.map((i) => [i.name, money(i.rev), fmt(i.qty), money(i.profit), fmt(i.share_pct) + '%', fmt(i.cum_pct) + '%', `<span class="tag">${i.class}</span>`]))}</div>`;
   };
@@ -118,7 +118,7 @@
   VIEWS.engineering = async function () {
     const m = await api('/insight/menu-engineering');
     $('#view').innerHTML = `<div class="grid k4">${[['star', 'نجوم'], ['plowhorse', 'أحصنة شغل'], ['puzzle', 'ألغاز'], ['dog', 'ضعيفة']]
-      .map(([k, t]) => stat(t, m.summary[k] || 0)).join('')}</div>
+      .map(([k, t]) => stat(t, fmt(m.summary[k] || 0))).join('')}</div>
       <p class="muted">متوسط الكمية ${fmt(m.avg_qty)} · متوسط هامش الصنف ${money(m.avg_margin)}</p>
       <div class="card">${table(['الصنف', 'سعر', 'تكلفة', 'هامش', 'كمية', 'إيراد', 'التصنيف', 'القرار'],
         m.items.map((i) => [i.name, money(i.price), money(i.cost), money(i.margin), fmt(i.qty), money(i.rev), `<span class="tag">${i.label}</span>`, i.action]))}</div>`;
@@ -145,8 +145,8 @@
   VIEWS.compare = async function () {
     const c = await api('/insight/compare');
     $('#view').innerHTML = `<div class="grid k2">
-      ${stat('الفترة الحالية', money(c.current.total), c.current.from + ' → ' + c.current.to + ' · ' + c.current.orders + ' طلب')}
-      ${stat('الفترة اللي قبلها', money(c.previous.total), c.previous.from + ' → ' + c.previous.to + ' · ' + c.previous.orders + ' طلب')}</div>
+      ${stat('الفترة الحالية', money(c.current.total), c.current.from + ' → ' + c.current.to + ' · ' + fmt(c.current.orders) + ' طلب')}
+      ${stat('الفترة اللي قبلها', money(c.previous.total), c.previous.from + ' → ' + c.previous.to + ' · ' + fmt(c.previous.orders) + ' طلب')}</div>
       <div class="card"><b>النمو: ${fmt(c.growth_pct)}%</b></div>`;
   };
 
@@ -185,7 +185,7 @@
   /* ---------- الولاء ---------- */
   VIEWS.loyalty = async function () {
     const d = await api('/loyalty/tiers');
-    $('#view').innerHTML = `<div class="grid k3">${d.counts.map((c) => stat(c.t === 'gold' ? 'ذهبي' : c.t === 'silver' ? 'فضي' : 'برونزي', c.c + ' عميل', fmt(c.p || 0) + ' نقطة')).join('')}</div>
+    $('#view').innerHTML = `<div class="grid k3">${d.counts.map((c) => stat(c.t === 'gold' ? 'ذهبي' : c.t === 'silver' ? 'فضي' : 'برونزي', fmt(c.c) + ' عميل', fmt(c.p || 0) + ' نقطة')).join('')}</div>
       <div class="card"><b>حدود المستويات</b>
         <div class="row" style="margin-top:8px">
           <label>فضي من<input id="t-silver" type="number" value="${d.config.silver}"></label>
@@ -203,7 +203,7 @@
   VIEWS.segments = async function () {
     const [s, c] = await Promise.all([api('/segments'), api('/campaigns')]);
     const labels = { vip: 'كبار العملاء', regular: 'منتظمين', new: 'جداد', lapsed: 'غايبين' };
-    $('#view').innerHTML = `<div class="grid k4">${Object.entries(s.segments).map(([k, v]) => stat(labels[k] || k, v.count, money(v.spend))).join('')}</div>
+    $('#view').innerHTML = `<div class="grid k4">${Object.entries(s.segments).map(([k, v]) => stat(labels[k] || k, fmt(v.count), money(v.spend))).join('')}</div>
       <div class="card"><b>حملات مقترحة من بياناتك</b>
         ${table(['الحملة', 'الجمهور', 'العدد', 'الإجراء'], c.campaigns.map((x) => [x.title, x.audience, fmt(x.count), x.action]))}</div>
       <div class="card"><b>أمثلة من كبار العملاء</b>${table(['الاسم', 'الهاتف', 'صرف', 'نقاط'], s.sample.vip.map((v) => [v.name, v.phone, money(v.spent), fmt(v.points)]))}</div>`;
@@ -228,7 +228,7 @@
   /* ---------- الورديات ---------- */
   VIEWS.rota = async function () {
     const [r, cov, users] = await Promise.all([api('/rota'), api('/rota/coverage'), api('/users')]);
-    $('#view').innerHTML = `<div class="grid k3">${stat('ورديات قادمة', fmt(r.rota.length))}${stat('ساعات النهاردة', fmt(cov.hours))}${stat('نواقص الأدوار', cov.gaps.length ? cov.gaps.join(' · ') : 'مفيش')}</div>
+    $('#view').innerHTML = `<div class="grid k3">${stat('ورديات قادمة', fmt(r.rota.length))}${stat('ساعات النهاردة', fmt(cov.hours))}${stat('نواقص الأدوار', cov.gaps.length ? cov.gaps.map(arText).join(' · ') : 'مفيش')}</div>
       <div class="row between"><h2>الجدول</h2><button class="btn sm primary" id="ro-add">+ وردية</button></div>
       <div class="card pad0">${table(['اليوم', 'الموظف', 'من', 'إلى', 'الدور', ''],
         r.rota.map((x) => [x.day, x.staff, x.start, x.end, x.role, `<button class="btn sm" data-del="${x.id}">حذف</button>`]))}</div>`;
@@ -330,7 +330,7 @@
   VIEWS.backup = async function () {
     const b = await api('/backup/summary');
     $('#view').innerHTML = `<h2>نسخة احتياطية</h2>
-      <div class="grid k3">${stat('إجمالي السجلات', fmt(b.total_rows))}${stat('حجم القاعدة', Math.round(b.db_bytes / 1024) + ' KB')}${stat('الإصدار', b.version)}</div>
+      <div class="grid k3">${stat('إجمالي السجلات', fmt(b.total_rows))}${stat('حجم القاعدة', fmt(Math.round(b.db_bytes / 1024)) + ' KB')}${stat('الإصدار', b.version)}</div>
       <div class="row" style="margin:12px 0"><a class="btn primary" href="/api/backup">تنزيل نسخة JSON</a></div>
       <div class="card">${table(['الجدول', 'عدد السجلات'], b.tables.map((t) => [t.table, fmt(t.rows)]))}</div>`;
   };
@@ -384,7 +384,7 @@
   /* ---------- فلترة الطلبات ---------- */
   VIEWS['orders-query'] = async function () {
     const d = await api('/orders-query?sort=total&dir=desc&limit=30');
-    $('#view').innerHTML = `<div class="row between"><h2>فلترة الطلبات (${d.count})</h2><span class="muted">إجمالي ${money(d.total)}</span></div>
+    $('#view').innerHTML = `<div class="row between"><h2>فلترة الطلبات (${fmt(d.count)})</h2><span class="muted">إجمالي ${money(d.total)}</span></div>
       <div class="card"><div class="row">
         <label>الحالة<select id="f-status"><option value="">الكل</option><option value="open">مفتوح</option><option value="preparing">تحضير</option><option value="closed">مغلق</option><option value="void">ملغي</option></select></label>
         <label>النوع<select id="f-type"><option value="">الكل</option><option value="dine_in">صالة</option><option value="takeaway">تيك أواي</option><option value="delivery">توصيل</option></select></label>
