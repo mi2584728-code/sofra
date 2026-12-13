@@ -6,7 +6,7 @@ const S = { user: null, settings: {}, cart: [], order: null, cat: 0, view: '' };
 const pic = (v, cls = '') => (v && String(v).startsWith('/') ? `<img class="${cls}" src="${v}" alt="" loading="lazy">` : `<div class="emoji">${v || '🍽️'}</div>`);
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
-const money = (n) => fmt(n) + ' ' + (S.settings.currency || 'ج.م');
+const money = (n) => Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (S.settings.currency || 'ج.م');
 // أرقام أي نص (اسم طاولة، عدّاد) بالعربي-هندي — للعرض بس، القيمة الأصلية ما بتتغيرش
 const AR_D = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
 const arText = (t) => String(t == null ? '' : t).replace(/[0-9]/g, (d) => AR_D[Number(d)]);
@@ -466,7 +466,7 @@ async function drawCart() {
     <div class="cart-head"><div><b>${o.no}</b><div class="muted">${badge(o.type)} ${o.table_name || ''} · ${o.guests} أفراد</div></div>
       <div class="row"><button class="btn sm" id="c-clear">إفراغ</button><button class="btn sm" id="c-close-cart">✕</button></div></div>
     <div class="cart-body">${o.items.filter((i) => i.status !== 'void').map((i) => `<div class="cart-line">
-        <div><b>${i.name}</b> <span class="muted">${i.price.toFixed(2)}</span>
+        <div><b>${i.name}</b> <span class="muted">${money(i.price)}</span>
           ${i.mods.length ? `<div class="muted">${i.mods.map((m) => m.name).join(' + ')}</div>` : ''}</div>
         <div class="qty"><button data-dec="${i.id}">−</button><b>${i.qty}</b><button data-inc="${i.id}">+</button></div>
       </div>`).join('') || '<p class="muted">أضف أصنافًا من القائمة</p>'}</div>
