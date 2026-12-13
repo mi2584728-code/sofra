@@ -72,4 +72,11 @@ function assetVersion() {
   return String(Math.round(v / 1000));
 }
 
-module.exports = { ROLES, can, settings, audit, nextNo, recalc, deductStock, assetVersion };
+const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+// أرقام عربية-هندية بفاصلة عشرية عربية — كل مستند مطبوع بيعدي من هنا
+function arNum(v, dec = 2) {
+  const n = Number(v || 0);
+  const txt = dec === 0 ? String(Math.round(n)) : n.toFixed(dec);
+  return txt.replace(/\d/g, (d) => AR_DIGITS[Number(d)]).replace('.', '٫');
+}
+module.exports = { ROLES, can, settings, audit, nextNo, recalc, deductStock, assetVersion, arNum };
