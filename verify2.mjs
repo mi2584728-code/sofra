@@ -983,7 +983,7 @@ chk([442, 443, 444, 445, 446, 447, 448], 'القائمة الجانبية وال
   const app = (await get('/app.js')).text;
   must(app.includes('window.R2_TITLES'), 'العناوين مش مربوطة بالراوتر');
   must(js.includes("setAttribute('aria-current'") || app.includes("setAttribute('aria-current'"), 'مفيش تفعيل الرابط');
-  must(js.includes('r2-bar'), 'مفيش رسم أعمدة');
+  must(js.includes('r2-track'), 'مفيش رسم أعمدة');
   must(js.includes('heat-cell'), 'مفيش خريطة حرارية');
   must(js.includes('stat('), 'مفيش بطاقات مؤشرات');
 });
