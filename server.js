@@ -3,7 +3,7 @@ const path = require('path');
 const express = require('express');
 const { db } = require('./src/db');
 const { seedBase, seedHistory } = require('./src/seedRun');
-const { settings } = require('./src/util');
+const { settings, assetVersion } = require('./src/util');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -77,7 +77,14 @@ app.use(require('./src/online'));
 
 app.get('/healthz', (req, res) => res.json({ ok: true, name: settings().name, time: new Date().toISOString() }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'المسار غير موجود' }));
-app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+// صفحة النظام: نضخ إصدار الأصول في الروابط عشان المتصفح ما يفضلش على نسخة قديمة
+const fs = require('fs');
+app.get('*', (req, res) => {
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8')
+    .replace(/\?v=\d+/g, '?v=' + assetVersion());
+  res.setHeader('cache-control', 'no-cache');
+  res.type('html').send(html);
+});
 app.use((err, req, res, next) => {
   console.error(err.message);
   res.status(err.status || 500).json({ error: err.message || 'خطأ غير متوقع' });
