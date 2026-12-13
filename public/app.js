@@ -174,6 +174,7 @@ function canArea(area) {
   const list = ROLE_AREAS[(S.user && S.user.role) || ''] || [];
   return list.includes('*') || list.includes(area);
 }
+window.__canArea = canArea;
 function applyNavPerms() {
   $$('#nav a').forEach((a) => {
     const ok = canArea(NAV_AREA[a.dataset.view]);
