@@ -983,7 +983,7 @@ chk([442, 443, 444, 445, 446, 447, 448], 'القائمة الجانبية وال
   const app = (await get('/app.js')).text;
   must(app.includes('window.R2_TITLES'), 'العناوين مش مربوطة بالراوتر');
   must(js.includes("setAttribute('aria-current'") || app.includes("setAttribute('aria-current'"), 'مفيش تفعيل الرابط');
-  must(js.includes('class="bars"') || js.includes('bars('), 'مفيش رسم أعمدة');
+  must(js.includes('r2-bar'), 'مفيش رسم أعمدة');
   must(js.includes('heat-cell'), 'مفيش خريطة حرارية');
   must(js.includes('stat('), 'مفيش بطاقات مؤشرات');
 });
@@ -994,7 +994,7 @@ chk([449, 450, 451, 452, 453, 454], 'النماذج والتنبيهات وال�
   must(js.includes("toast("), 'مفيش تنبيهات');
   must(js.includes('مفيش اقتراحات') || js.includes('مفيش تعميمات'), 'مفيش حالات فراغ');
   const css = (await get('/style.css')).text;
-  must(css.includes('.photo-grid') && css.includes('.heat-cell') && css.includes('.bars'), 'ستايل الشاشات ناقص');
+  must(css.includes('.photo-grid') && css.includes('.heat-cell') && css.includes('.r2-bars'), 'ستايل الشاشات ناقص');
   must(css.includes('@media'), 'مفيش تجاوب');
   must(js.includes('try {') && js.includes('catch'), 'مفيش معالجة أخطاء');
 });
