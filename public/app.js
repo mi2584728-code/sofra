@@ -33,7 +33,14 @@ const tablesLabel = (n) => {
   if (v === 2) return 'طاولتان';
   return fmt(v) + ' ' + arPlural(v, 'طاولة', 'طاولتان', 'طاولات', 'طاولة');
 };
-const dt = (v) => (v ? new Date(v).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+// تاريخ ووقت مقروءين: «١٣ ديسمبر ٢٠٢٦، ٤:٥٧ م» — نفس شكل arDate بدل ٢٠٢٦/١٢/١٣
+const dt = (v) => {
+  if (!v) return '—';
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return '—';
+  const time = d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }).replace(/\u066C/g, ',').replace(/\u066B/g, '.');
+  return arDate(d.toISOString()) + '، ' + time;
+};
 const dayStr = () => new Date().toISOString().slice(0, 10);
 
 async function api(path, opts = {}) {
