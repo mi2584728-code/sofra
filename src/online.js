@@ -133,6 +133,40 @@ draw();
 </script>`, ''));
 });
 
+// ---------- حجز طاولة ----------
+r.get('/reserve', (req, res) => {
+  const s = settings();
+  const zones = db.prepare('SELECT zone, COUNT(*) c FROM tables GROUP BY zone').all();
+  res.send(shell('احجز طاولة — سفرة', `<div class="wrap narrow">
+  <h1>احجز طاولة</h1>
+  <p class="muted">اكتب بياناتك وهنأكد لك الحجز. للمجموعات الكبيرة كلمنا على ${esc(s.phone || '')}.</p>
+  <div class="card">
+    <label>الاسم<input id="r-name" autocomplete="name" required></label>
+    <label>الموبايل<input id="r-phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
+    <label>عدد الأفراد<input id="r-guests" type="number" min="1" max="30" value="2"></label>
+    <label>التاريخ والوقت<input id="r-at" type="datetime-local"></label>
+    <label>ملاحظات<textarea id="r-note" rows="2" placeholder="طاولة في التراس مثلًا"></textarea></label>
+    <button class="btn primary wide" id="r-send">تأكيد الحجز</button>
+    <p id="r-err" class="err" role="alert"></p>
+  </div>
+  <p class="muted small">القاعات المتاحة: ${zones.map((z) => esc(z.zone) + ' (' + z.c + ')').join(' · ')}</p>
+</div>
+<script>
+const $ = (x) => document.querySelector(x);
+const d = new Date(Date.now() + 3600e3); d.setMinutes(0, 0, 0);
+$('#r-at').value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+$('#r-send').onclick = async () => {
+  const body = { name: $('#r-name').value, phone: $('#r-phone').value, guests: Number($('#r-guests').value),
+    at: $('#r-at').value, note: $('#r-note').value };
+  const res = await fetch('/api/pub/reserve', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const out = await res.json();
+  if (!res.ok) return $('#r-err').textContent = out.error || 'حصل خطأ';
+  document.querySelector('.card').innerHTML = '<h2>تم الحجز ✅</h2><p>رقم الحجز ' + out.id + ' — ' + out.at.replace('T', ' ') +
+    '</p><p class="muted">هنكلمك للتأكيد. <a href="/menu">شوف القائمة</a></p>';
+};
+</script>`));
+});
+
 // ---------- متابعة الطلب ----------
 r.get('/track/:no', (req, res) => {
   const o = db.prepare('SELECT * FROM orders WHERE no=?').get(String(req.params.no));
