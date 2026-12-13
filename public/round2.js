@@ -43,8 +43,8 @@
     const day = z.day;
     const link = '/api/day-report?day=' + day;
     const summary = 'تقرير ' + z.name + ' — ' + day +
-      '\nالطلبات: ' + z.totals.n + '\nالمبيعات: ' + Number(z.totals.total).toFixed(2) + ' ' + z.currency +
-      '\nمصروفات: ' + Number(z.expenses).toFixed(2) + '\nالصافي: ' + Number(z.net).toFixed(2);
+      '\nالطلبات: ' + fmt(z.totals.n) + '\nالمبيعات: ' + money(z.totals.total) +
+      '\nمصروفات: ' + money(z.expenses) + '\nالصافي: ' + money(z.net);
     const wa = 'https://wa.me/?text=' + encodeURIComponent(summary);
     const mail = 'mailto:?subject=' + encodeURIComponent('تقرير يوم ' + day + ' — ' + z.name) + '&body=' + encodeURIComponent(summary);
     $('#view').innerHTML = `
