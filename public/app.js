@@ -290,6 +290,8 @@ async function route() {
     return;
   }
   S.view = name;
+  // أي تنقل بين الشاشات يقفل أي نافذة مفتوحة من الشاشة اللي قبلها
+  closeModal();
   $$('#nav a').forEach((a) => {
     const on = a.dataset.view === name;
     a.classList.toggle('active', on);
@@ -883,6 +885,8 @@ VIEWS.delivery = async function () {
       <button class="btn primary wide" id="ds-save">حفظ</button>`, () => {
       $('#ds-save').onclick = async () => {
         await api('/deliveries/' + d.id + '/status', { method: 'POST', body: { status: $('#ds').value, driver_id: $('#drv').value || null } });
+        const st = { assigned: 'توزيع', on_way: 'في الطريق', delivered: 'تم التسليم', cancelled: 'ملغي' }[$('#ds').value] || 'اتحفظ';
+        toast('التوصيل ' + d.no + ' بقى «' + st + '»', 'ok');
         closeModal(); VIEWS.delivery();
       };
     });
@@ -1061,7 +1065,7 @@ VIEWS.staff = async function () {
   const roles = { owner: 'مالك', manager: 'مدير', cashier: 'كاشير', waiter: 'ويتر', kitchen: 'مطبخ', store: 'مخزن' };
   $('#view').innerHTML = `
     <div class="row between"><h2>الموظفون (${fmt(users.users.length)})</h2>
-      <div class="row"><button class="btn sm" id="u-att">تسجيل حضور</button><button class="btn sm primary" id="u-add">+ موظف</button></div></div>
+      <div class="row"><button class="btn sm" id="u-att">تسجيل حضور</button><button class="btn sm" id="u-out">تسجيل انصراف</button><button class="btn sm primary" id="u-add">+ موظف</button></div></div>
     <div class="card pad0">${table(['الاسم', 'المستخدم', 'الدور', 'الهاتف', 'الحالة', ''],
       users.users.map((u) => [u.name, u.username, roles[u.role] || u.role, u.phone || '—', u.active ? badge('ready') : badge('void'),
         `<button class="btn sm" data-u="${u.id}">تعديل</button>`]))}</div>
@@ -1070,13 +1074,19 @@ VIEWS.staff = async function () {
         shifts.shifts.slice(0, 8).map((s) => [s.staff || '—', dt(s.opened_at), s.closed_at ? dt(s.closed_at) : 'مفتوحة',
           money(s.opening), s.diff === null ? '—' : money(s.diff)]))}</div>
       <div class="card"><h3>حضور اليوم</h3>${table(['الموظف', 'الحضور', 'الانصراف', 'الساعات'],
-        att.rows.map((a) => [a.name, dt(a.in_at), a.out_at ? dt(a.out_at) : '—', a.hours || '—']))}</div>
+        att.rows.map((a) => [a.name, dt(a.in_at), a.out_at ? dt(a.out_at) : '—', a.hours ? fmt(a.hours) + ' س' : '—']))}</div>
     </div>`;
   $('#u-add').onclick = () => userModal(null);
   $$('[data-u]').forEach((b) => b.onclick = () => userModal(users.users.find((u) => String(u.id) === b.dataset.u)));
   $('#u-att').onclick = async () => {
-    try { await api('/attendance/checkin', { method: 'POST' }); toast('تم تسجيل الحضور', 'ok'); VIEWS.staff(); }
+    try { await api('/attendance/checkin', { method: 'POST' }); toast('اتسجل حضورك', 'ok'); VIEWS.staff(); }
     catch (e) { toast(e.message, 'bad'); }
+  };
+  $('#u-out').onclick = async () => {
+    try {
+      const r = await api('/attendance/checkout', { method: 'POST' });
+      toast('اتسجل انصرافك — ' + fmt(r.hours) + ' ساعة', 'ok'); VIEWS.staff();
+    } catch (e) { toast(e.message, 'bad'); }
   };
 };
 
@@ -1132,7 +1142,7 @@ VIEWS.customers = async function () {
   const custHistory = async (id) => {
     const h = await api('/customers/' + id + '/history');
     modal('سجل ' + h.customer.name, `
-      <div class="row between"><span>النقاط</span><b>${h.customer.points}</b></div>
+      <div class="row between"><span>النقاط</span><b>${fmt(h.customer.points)}</b></div>
       <div class="row between"><span>إجمالي الشراء</span><b>${money(h.customer.spent)}</b></div>
       <div class="row"><button class="btn sm" id="pt-add">إضافة نقاط</button><button class="btn sm" id="pt-use">استخدام نقاط</button></div>
       ${table(['الطلب', 'النوع', 'الإجمالي', 'الحالة', 'التاريخ'], h.orders.map((o) => [o.no, badge(o.type), money(o.total), badge(o.status), dt(o.created)]))}`,
