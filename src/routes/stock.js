@@ -1,7 +1,7 @@
 // المخزون والوصفات والموردون والمشتريات والهالك والمصروفات والخزنة
 const express = require('express');
 const { db, now, money } = require('../db');
-const { audit, nextNo, settings } = require('../util');
+const { audit, nextNo, settings, arNum, arDay } = require('../util');
 const { guard } = require('../mw');
 
 const r = express.Router();
@@ -262,7 +262,7 @@ r.get('/day-report', guard('cash'), (req, res) => {
   const nm = { cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة' };
   const tp = { dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'توصيل' };
   const net = money(Number(t.total) - Number(exp));
-  res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير يوم ${day}</title><style>
+  res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تقرير يوم ${arDay(day)}</title><style>
   @page{size:80mm auto;margin:0}html,body{margin:0;background:#fff;color:#000}
   body{width:72mm;margin:0 auto;padding:3mm 2mm;font:11.5px/1.5 "Cairo",system-ui,sans-serif}
   h1{font-size:15px;margin:0 0 2px;text-align:center}.c{text-align:center}.sm{font-size:10.5px}
@@ -271,7 +271,7 @@ r.get('/day-report', guard('cash'), (req, res) => {
   .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
   @media print{.btn{display:none}}</style></head><body>
   <h1>${String(st.name || '').replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu, '').trim()}</h1>
-  <div class="c sm">تقرير يوم ${day}</div><div class="hr"></div>
+  <div class="c sm">تقرير يوم ${arDay(day)}</div><div class="hr"></div>
   <div class="row"><span>عدد الطلبات</span><span>${t.n}</span></div>
   <div class="row"><span>إجمالي المبيعات</span><span>${Number(t.total).toFixed(2)}</span></div>
   ${byType.map((x) => `<div class="row"><span>${tp[x.type] || x.type} (${x.n})</span><span>${Number(x.v).toFixed(2)}</span></div>`).join('')}
@@ -306,7 +306,7 @@ r.get('/cash/zreport', guard('cash'), (req, res) => {
     const tp = { dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'توصيل' };
     const nm = { cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة' };
     return res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
-  <title>تقرير Z — ${day}</title><style>
+  <title>تقرير Z — ${arDay(day)}</title><style>
   @page{size:80mm auto;margin:0}html,body{margin:0;background:#fff;color:#000}
   body{width:72mm;margin:0 auto;padding:3mm 2mm;font:11.5px/1.5 "Cairo",system-ui,sans-serif}
   h1{font-size:15px;margin:0 0 2px;text-align:center}.c{text-align:center}.sm{font-size:10.5px}
@@ -315,7 +315,7 @@ r.get('/cash/zreport', guard('cash'), (req, res) => {
   .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
   @media print{.btn{display:none}}</style></head><body>
   <h1>${String(s.name || '').replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu, '').trim()}</h1>
-  <div class="c sm">تقرير Z · ${day}</div><div class="hr"></div>
+  <div class="c sm">تقرير Z · ${arDay(day)}</div><div class="hr"></div>
   <div class="row"><span>عدد الطلبات</span><span>${n(totals.n, 0)}</span></div>
   <div class="hr"></div>
   <div class="c sm">الحساب</div>
