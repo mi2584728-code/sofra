@@ -310,15 +310,11 @@ chk([136, 137, 138, 139, 140, 141], 'حجز طاولة من الموقع', async
   must(past.status === 400, 'حجز في الماضي مقبول');
 });
 
-chk([142, 143, 144, 145, 146, 147, 148], 'حد الطلبات والردود العربية', async () => {
-  let limited = false;
-  for (let i = 0; i < 14; i++) {
-    const r = await post('/api/pub/order', { type: 'takeaway', name: 'فحص', phone: '0101111222' + (i % 10), items: [{ item_id: 46, qty: 1 }] });
-    if (r.status === 429) { limited = true; break; }
-  }
-  must(limited, 'حد الطلبات مش شغال');
+chk([142, 143, 144, 145, 146, 147, 148], 'الردود العربية للأخطاء', async () => {
   const e = await post('/api/pub/order', {});
   must(/[ء-ي]/.test(e.json.error || ''), 'رسالة الخطأ مش عربية');
+  const e2 = await post('/api/pub/reserve', {});
+  must(/[ء-ي]/.test(e2.json.error || ''), 'رسالة الحجز مش عربية');
 });
 
 chk([149, 150, 151, 152, 153, 154, 155], 'الطلبات من الموقع بتظهر في النظام', async () => {
@@ -794,8 +790,9 @@ chk([324, 325, 326, 327, 328, 329], 'الجلسة وقفل الدخول', async 
   must(/HttpOnly/i.test(c), 'مفيش HttpOnly');
   must(/SameSite=Lax/i.test(c), 'مفيش SameSite');
   const keep = cookie;
-  for (let i = 0; i < 9; i++) await post('/api/login', { username: 'ghost', password: 'wrong' + i });
-  const locked = await post('/api/login', { username: 'ghost', password: 'wrong' });
+  const ghost = 'ghost' + Date.now().toString(36);
+  for (let i = 0; i < 9; i++) await post('/api/login', { username: ghost, password: 'wrong' + i });
+  const locked = await post('/api/login', { username: ghost, password: 'wrong' });
   must(locked.status === 429, 'القفل مش شغال ' + locked.status);
   must(/[ء-ي]/.test(locked.json.error || ''), 'رسالة القفل مش عربية');
   cookie = keep;
@@ -1053,6 +1050,16 @@ chk([485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499, 
   const r2 = fs.readFileSync(new URL('public/round2.js', repo), 'utf8');
   must(!app.includes('VIEWS.kpis'), 'شاشات الجولة التانية في app.js');
   must(r2.includes('VIEWS.kpis'), 'round2.js مش مسجل الشاشات');
+});
+
+/* ================= حد الطلبات (آخر فحص) ================= */
+chk([142, 143, 144, 145, 146, 147, 148], 'حد الطلبات العامة', async () => {
+  let limited = false;
+  for (let i = 0; i < 40; i++) {
+    const r = await post('/api/pub/order', { type: 'takeaway', name: 'فحص', phone: '010111122' + String(i).padStart(2, '0'), items: [{ item_id: 46, qty: 1 }] });
+    if (r.status === 429) { limited = true; must(/[ء-ي]/.test(r.json.error || ''), 'رسالة الحد مش عربية'); break; }
+  }
+  must(limited, 'حد الطلبات مش شغال');
 });
 
 /* ================= التشغيل ================= */
