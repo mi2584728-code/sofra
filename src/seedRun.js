@@ -1,6 +1,7 @@
 // زرع البيانات: يُنفّذ تلقائيًا من server.js عند الإقلاع إن كانت القاعدة فارغة
 const { db, hash, money } = require('./db');
 const S = require('./seed');
+const photos = require('./photos');
 
 const iso = (d) => new Date(d).toISOString();
 const day = (offset) => new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10);
@@ -16,7 +17,7 @@ function seedBase() {
     S.ITEMS.forEach((r) => {
       const cat = Number(r[0]);
       const station = [1, 2, 6].includes(cat) ? 'cold' : ([5, 7, 8].includes(cat) ? 'bar' : 'hot');
-      insItem.run(cat, r[1], r[2], Number(r[3]), Number(r[4]), r[5], station, Number(r[6]), '', r[1] + ' — طازج يوميًا');
+      insItem.run(cat, r[1], r[2], Number(r[3]), Number(r[4]), photos.path(r[2]) || r[5], station, Number(r[6]), '', r[1] + ' — طازج يوميًا');
     });
     const insG = db.prepare('INSERT INTO mod_groups (name,min_pick,max_pick,required) VALUES (?,?,?,?)');
     S.GROUPS.forEach((g) => insG.run(g[0], Number(g[1]), Number(g[2]), Number(g[3])));
@@ -36,6 +37,13 @@ function seedBase() {
     insT.run('VIP3', 'غرفة VIP', 6, 'free', 320, 40, 'square');
     const insZ = db.prepare('INSERT INTO zones (name,fee,min_order,eta) VALUES (?,?,?,?)');
     S.ZONES.forEach((z) => insZ.run(z[0], Number(z[1]), Number(z[2]), Number(z[3])));
+    const insCoupon = db.prepare('INSERT INTO coupons (code,kind,value,min_subtotal,expires,max_uses,active,note) VALUES (?,?,?,?,?,?,1,?)');
+    [['WELCOME10','percent',10,100,'2027-12-31',0,'خصم ترحيبي ١٠٪'],
+     ['SOFRA50','fixed',50,200,'2027-06-30',200,'خصم ٥٠ جنيه على ٢٠٠'],
+     ['FREEDEL','fixed',25,150,'2027-03-31',0,'يغطي فرق التوصيل'],
+     ['RAMADAN15','percent',15,250,'2027-04-30',500,'عرض رمضان'],
+     ['EXPIRED','percent',20,0,'2024-01-01',0,'كود منتهي للاختبار']]
+      .forEach((c) => insCoupon.run(c[0], c[1], c[2], c[3], c[4], c[5], c[6]));
     const insU = db.prepare('INSERT INTO users (name,username,pass,role,phone,created) VALUES (?,?,?,?,?,?)');
     S.STAFF.forEach((s) => insU.run(s[0], s[1], hash(s[2]), s[3], s[4], iso(Date.now())));
     const insSup = db.prepare('INSERT INTO suppliers (name,phone,address,note) VALUES (?,?,?,?)');
@@ -46,6 +54,17 @@ function seedBase() {
     S.RECIPES.forEach((r) => insR.run(Number(r[0]), Number(r[1]), Number(r[2])));
     const insC = db.prepare('INSERT INTO customers (name,phone,address,area,points,visits,spent,created) VALUES (?,?,?,?,0,0,0,?)');
     S.CUSTOMERS.forEach((c) => insC.run(c[0], c[1], c[2], c[3], iso(Date.now())));
+    const insChk = db.prepare('INSERT INTO checklists (kind,title,items,active) VALUES (?,?,?,1)');
+    [['open','فتح المطعم',['تشغيل الأنوار والتكييف','فحص درجات حرارة الثلاجات','تجهيز محطة السلطات','تعبئة الثلج والليمون','مراجعة الحجوزات','فتح وردية الكاشير']],
+     ['close','تقفيل المطعم',['إغلاق الطلبات المفتوحة','تنظيف الشواية','تغطية وتخزين الأكل','تسليم الخزنة والوردية','تفريغ القمامة','إطفاء الأجهزة']],
+     ['open','فحص الجودة اليومي',['تذوق صلصة الطماطم','فحص طزاجة الخضار','مراجعة المخزون الناقص']]]
+      .forEach((c) => insChk.run(c[0], c[1], JSON.stringify(c[2])));
+    const insRo = db.prepare('INSERT INTO rota (user_id,day,start,end,role,note) VALUES (?,?,?,?,?,?)');
+    [['2026-12-13','12:00','20:00'],['2026-12-13','16:00','00:00'],['2026-12-14','12:00','20:00'],['2026-12-14','18:00','02:00']]
+      .forEach((x, i) => insRo.run([1, 2, 3, 4][i], x[0], x[1], x[2], 'shift', ''));
+    const insAn = db.prepare('INSERT INTO announcements (title,body,user_id,created,pinned) VALUES (?,?,?,?,?)');
+    insAn.run('مراجعة أسعار المنيو', 'نراجع أسعار المشاوي الأسبوع الجاي قبل ما نطبع المنيو الجديد.', 1, iso(Date.now()), 1);
+    insAn.run('صيانة الشواية', 'الشواية الكبيرة هتتقفل للصيانة يوم الاتنين من ١٠ لـ ١٢ الصبح.', 2, iso(Date.now()), 0);
     const insPr = db.prepare('INSERT INTO printers (name,kind,station) VALUES (?,?,?)');
     [['طابعة الكاشير', 'receipt', 'cashier'], ['طابعة المطبخ', 'kitchen', 'hot'], ['طابعة البار', 'kitchen', 'bar']].forEach((p) => insPr.run(p[0], p[1], p[2]));
   });
