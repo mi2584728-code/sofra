@@ -139,7 +139,7 @@ r.get('/reserve', (req, res) => {
   const zones = db.prepare('SELECT zone, COUNT(*) c FROM tables GROUP BY zone').all();
   res.send(shell('احجز طاولة — سفرة', `<div class="wrap narrow">
   <h1>احجز طاولة</h1>
-  <p class="muted">اكتب بياناتك وهنأكد لك الحجز. للمجموعات الكبيرة كلمنا على ${esc(s.phone || '')}.</p>
+  <p class="muted">اكتب بياناتك وهنأكد لك الحجز.${s.phone ? ' للمجموعات الكبيرة كلمنا على ' + esc(s.phone) + '.' : ''}</p>
   <div class="card">
     <label>الاسم<input id="r-name" autocomplete="name" required></label>
     <label>الموبايل<input id="r-phone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
