@@ -7,8 +7,13 @@ const { user, guard } = require('../mw');
 
 const r = express.Router();
 
+const loginFails = new Map();
 r.post('/login', (req, res) => {
   const { username, password } = req.body || {};
+  const ip = req.headers['x-forwarded-for'] || req.ip || 'x';
+  const key = ip + ':' + String(username || '');
+  const rec = loginFails.get(key) || { n: 0, until: 0 };
+  if (rec.until > Date.now()) return res.status(429).json({ error: 'محاولات كتير — جرّب بعد ' + Math.ceil((rec.until - Date.now()) / 60000) + ' دقيقة' });
   const u = db.prepare('SELECT * FROM users WHERE username=? AND active=1').get(String(username || '').trim());
   if (!u || u.pass !== hash(String(password || ''))) return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
   const token = crypto.randomBytes(24).toString('hex');
