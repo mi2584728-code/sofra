@@ -957,7 +957,8 @@ VIEWS.cash = async function () {
           ${cash.shift ? `<button class="btn sm danger" id="c-close">تقفيل الوردية</button>` : `<button class="btn sm primary" id="c-open">فتح وردية</button>`}</div>
         ${cash.shift ? `<p>الموظف: <b>${cash.shift.staff}</b><br>الفتح: ${dt(cash.shift.opened_at)}<br>العهدة: <b>${money(cash.shift.opening)}</b></p>
           <div class="row"><button class="btn sm" id="c-in">إيداع نقدي</button><button class="btn sm" id="c-out">سحب نقدي</button>
-          <button class="btn sm" id="c-z">تقرير Z</button></div>` : '<p class="muted">لا وردية مفتوحة. افتح وردية لتسجيل العهدة.</p>'}
+          <button class="btn sm" id="c-z">تقرير Z</button>
+          <button class="btn sm" id="c-report">طباعة تقرير الوردية</button></div>` : '<p class="muted">لا وردية مفتوحة. افتح وردية لتسجيل العهدة.</p>'}
         <h3 style="margin-top:12px">التحصيل حسب الطريقة</h3>
         ${table(['الطريقة', 'عدد العمليات', 'الإجمالي'], methods.map((m) => [badge(m.method), m.n, money(m.total)]))}
       </div>
@@ -985,7 +986,8 @@ VIEWS.cash = async function () {
     $('#cl-do').onclick = async () => {
       try {
         const out = await api('/shifts/' + cash.shift.id + '/close', { method: 'POST', body: { counted: Number($('#cl-counted').value), note: $('#cl-note').value } });
-        toast('تم التقفيل. الفرق ' + money(out.diff), out.diff === 0 ? 'ok' : 'bad'); closeModal(); route();
+        toast('تم التقفيل. الفرق ' + money(out.diff), out.diff === 0 ? 'ok' : 'bad'); closeModal();
+        window.open('/api/shifts/' + cash.shift.id + '/report?print=1', '_blank'); route();
       } catch (e) { toast(e.message, 'bad'); }
     };
   });
@@ -1005,6 +1007,7 @@ VIEWS.cash = async function () {
     await api('/cash/move', { method: 'POST', body: { type: 'out', amount: Number(v), reason: r } }); route();
   };
   if ($('#c-z')) $('#c-z').onclick = () => window.open('/api/cash/zreport?day=' + dayStr(), '_blank');
+  if ($('#c-report')) $('#c-report').onclick = () => window.open('/api/shifts/' + cash.shift.id + '/report?print=1', '_blank');
   $('#e-add').onclick = () => modal('مصروف', `
     <label>البيان<input id="ex-title"></label><label>المبلغ<input id="ex-amount" type="number"></label>
     <label>الفئة<select id="ex-cat"><option>تشغيل</option><option>صيانة</option><option>رواتب</option><option>خزنة</option></select></label>
@@ -1075,7 +1078,7 @@ VIEWS.settings = async function () {
         </div>
         <button class="btn primary wide" id="set-save" style="margin-top:10px">حفظ الإعدادات</button></div>
       <div class="card"><h2>النظام</h2>
-        <p class="muted">النسخة ١.٠ · قاعدة بيانات SQLite تُزرع تلقائيًا عند الإقلاع، فإذا أُعيد تشغيل الاستضافة المجانية يفتح الرابط على نظام جاهز.</p>
+        <p class="muted">النسخة ٢.٠ · قاعدة بيانات SQLite تُزرع تلقائيًا عند الإقلاع، فإذا أُعيد تشغيل الاستضافة المجانية يفتح الرابط على نظام جاهز.</p>
         <div class="row" style="margin-top:8px">
           <button class="btn" id="backup">تنزيل نسخة احتياطية JSON</button>
           <button class="btn" id="restore">استيراد نسخة احتياطية</button>
