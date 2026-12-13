@@ -57,7 +57,12 @@ app.use((req, res, next) => {
   else if (req.path === '/' || /\.html?$/.test(req.path) || !/\./.test(req.path)) res.setHeader('cache-control', 'no-cache');
   next();
 });
-app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1d' }));
+// صفحة النظام أولًا (مع إصدار الأصول) قبل الملفات الثابتة
+const fs = require('fs');
+const indexHtml = () => fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8')
+  .replace(/\?v=\d+/g, '?v=' + assetVersion());
+app.get('/', (req, res) => { res.setHeader('cache-control', 'no-cache'); res.type('html').send(indexHtml()); });
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'], maxAge: '1d', index: false }));
 
 app.use('/api', require('./src/routes/auth'));
 app.use('/api', require('./src/routes/menu'));
@@ -77,14 +82,7 @@ app.use(require('./src/online'));
 
 app.get('/healthz', (req, res) => res.json({ ok: true, name: settings().name, time: new Date().toISOString() }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'المسار غير موجود' }));
-// صفحة النظام: نضخ إصدار الأصول في الروابط عشان المتصفح ما يفضلش على نسخة قديمة
-const fs = require('fs');
-app.get('*', (req, res) => {
-  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8')
-    .replace(/\?v=\d+/g, '?v=' + assetVersion());
-  res.setHeader('cache-control', 'no-cache');
-  res.type('html').send(html);
-});
+app.get('*', (req, res) => { res.setHeader('cache-control', 'no-cache'); res.type('html').send(indexHtml()); });
 app.use((err, req, res, next) => {
   console.error(err.message);
   res.status(err.status || 500).json({ error: err.message || 'خطأ غير متوقع' });
