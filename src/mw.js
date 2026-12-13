@@ -8,7 +8,7 @@ function user(req) {
   if (!hit) return null;
   const token = hit.slice(6);
   const row = db.prepare(`SELECT u.id,u.name,u.username,u.role FROM sessions s JOIN users u ON u.id=s.user_id
-    WHERE s.token=? AND u.active=1`).get(token);
+    WHERE s.token=? AND u.active=1 AND s.created > ?`).get(token, new Date(Date.now() - 7 * 864e5).toISOString());
   return row || null;
 }
 
