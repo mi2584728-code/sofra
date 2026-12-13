@@ -15,7 +15,14 @@ r.post('/login', (req, res) => {
   const rec = loginFails.get(key) || { n: 0, until: 0 };
   if (rec.until > Date.now()) return res.status(429).json({ error: 'محاولات كتير — جرّب بعد ' + Math.ceil((rec.until - Date.now()) / 60000) + ' دقيقة' });
   const u = db.prepare('SELECT * FROM users WHERE username=? AND active=1').get(String(username || '').trim());
-  if (!u || u.pass !== hash(String(password || ''))) return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+  if (!u || u.pass !== hash(String(password || ''))) {
+    const fail = loginFails.get(key) || { n: 0, until: 0 };
+    fail.n += 1;
+    if (fail.n >= 8) { fail.until = Date.now() + 5 * 60000; fail.n = 0; }
+    loginFails.set(key, fail);
+    return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+  }
+  loginFails.delete(key);
   const token = crypto.randomBytes(24).toString('hex');
   db.prepare('INSERT INTO sessions (token,user_id,created) VALUES (?,?,?)').run(token, u.id, now());
   audit(u, 'login', 'user', u.id, u.name);
