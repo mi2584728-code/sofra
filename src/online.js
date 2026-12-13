@@ -9,13 +9,13 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 const pic = (v) => (v && String(v).startsWith('/') ? v : '');
 
-// حد بسيط للطلبات: ١٢ طلب في الساعة لكل IP
+// حد بسيط للطلبات والحجوزات: ٣٠ طلب في الساعة لكل IP (فحص الكوبون مش محسوب)
 const hits = new Map();
 function limit(req, res, next) {
   const ip = req.headers['x-forwarded-for'] || req.ip || 'x';
   const t = Date.now();
   const arr = (hits.get(ip) || []).filter((v) => t - v < 3600e3);
-  if (arr.length >= 12) return res.status(429).json({ error: 'عدد الطلبات كبير، جرّب بعد شوية أو اتصل بينا' });
+  if (arr.length >= 30) return res.status(429).json({ error: 'عدد الطلبات كبير، جرّب بعد شوية أو اتصل بينا' });
   arr.push(t); hits.set(ip, arr);
   next();
 }
@@ -195,7 +195,7 @@ r.get('/api/pub/menu', (req, res) => {
   zones: db.prepare('SELECT id,name,fee,min_order,eta FROM zones').all() });
 });
 
-r.post('/api/pub/coupon', limit, (req, res) => {
+r.post('/api/pub/coupon', (req, res) => {
   const { code, subtotal } = req.body || {};
   const c = db.prepare('SELECT * FROM coupons WHERE code=? AND active=1').get(String(code || '').toUpperCase());
   if (!c) return res.json({ ok: false, error: 'الكود غير صحيح' });
