@@ -236,7 +236,7 @@ const AR_MAP = {
   cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة', refund: 'استرجاع',
   owner: 'مالك', manager: 'مدير', cashier: 'كاشير', waiter: 'ويتر', kitchen: 'مطبخ', store: 'مخزن',
   hot: 'ساخن', cold: 'بارد', bar: 'بار', dessert: 'حلويات', drinks: 'مشروبات',
-  CSV: 'تصدير', JSON: 'نسخة', mm: 'مم', kg: 'كجم', g: 'جم', l: 'لتر', ml: 'مل', pcs: 'قطعة',
+  mm: 'مم', kg: 'كجم', g: 'جم', l: 'لتر', ml: 'مل', pcs: 'قطعة',
   receipt: 'إيصال', bar_printer: 'بار', EXPIRED: 'منتهي', RAMADAN15: 'رمضان١٥',
 };
 function arabize(root) {
@@ -636,7 +636,7 @@ VIEWS.orders = async function () {
           <button class="btn sm" id="f-go">بحث</button>
         </div>
         <div class="row"><a class="btn sm primary" href="#/pos">+ طلب جديد</a>
-          <button class="btn sm" id="exp-orders">تصدير CSV</button></div>
+          <button class="btn sm" id="exp-orders">تصدير ملف</button></div>
       </div>
     </div>
     <div class="card pad0" style="margin-top:12px">
@@ -1219,8 +1219,8 @@ VIEWS.reports = async function () {
   const catMax = Math.max(1, ...byCat.rows.map((r) => r.revenue));
   $('#view').innerHTML = `
     <div class="row between"><h2>تقارير آخر ١٤ يومًا</h2>
-      <div class="row"><button class="btn sm" data-csv="by-item">CSV الأصناف</button><button class="btn sm" data-csv="by-staff">CSV الموظفين</button>
-      <button class="btn sm" data-csv="by-day">CSV الأيام</button><button class="btn sm" data-csv="by-hour">CSV الساعات</button><button class="btn sm" onclick="window.print()">طباعة</button></div></div>
+      <div class="row"><button class="btn sm" data-csv="by-item">تصدير الأصناف</button><button class="btn sm" data-csv="by-staff">تصدير الموظفين</button>
+      <button class="btn sm" data-csv="by-day">تصدير الأيام</button><button class="btn sm" data-csv="by-hour">تصدير الساعات</button><button class="btn sm" onclick="window.print()">طباعة</button></div></div>
     <div class="grid k4" style="margin-top:10px">
       <div class="card stat"><span class="label">إجمالي المبيعات</span><span class="value ok">${money(sum.sales)}</span></div>
       <div class="card stat"><span class="label">عدد الطلبات</span><span class="value">${sum.orders}</span></div>
@@ -1268,7 +1268,7 @@ VIEWS.settings = async function () {
       <div class="card"><h2>النظام</h2>
         <p class="muted">النسخة ٢.٠ · قاعدة بيانات محلية بتترجع لبيانات العرض مع أي تحديث للنظام، فنزّل نسخة احتياطية قبل أي تحديث.</p>
         <div class="row" style="margin-top:8px">
-          <button class="btn" id="backup">تنزيل نسخة احتياطية JSON</button>
+          <button class="btn" id="backup">تنزيل نسخة احتياطية</button>
           <button class="btn" id="restore">استيراد نسخة احتياطية</button>
           <input type="file" id="restore-file" accept="application/json,.json" hidden>
           <button class="btn" id="print-test">طباعة إيصال تجريبي</button>
