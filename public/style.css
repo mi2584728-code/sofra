@@ -255,3 +255,6 @@ html[data-theme="dark"] .table-tile.cleaning{background:#0b1a2e}
 /* أزرار الإجراءات السريعة في اللوحة 44px على الموبايل */
 .quick-actions .btn, .quick .btn { min-height: 44px; }
 @media (max-width: 420px) { #view { overflow-x: clip; } }
+
+/* الموبايل: القائمة الجانبية بتتحرك برة الشاشة، فمنمنع أي تمرير أفقي */
+@media (max-width: 900px) { html, body { overflow-x: hidden; } }
