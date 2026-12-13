@@ -16,7 +16,7 @@ function img(v, alt, w = 480, h = 360, cls = '') {
   const thumb = src.replace('/img/', '/img/t/');
   return `<img class="${cls}" src="${esc(thumb)}" srcset="${esc(thumb)} 480w, ${esc(src)} 1280w" sizes="(max-width:700px) 90vw, 300px" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy" decoding="async">`;
 }
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
+const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }).replace(/\u066C/g, ',').replace(/\u066B/g, '.');
 
 function page({ title, desc, body, active = '', extraHead = '', path = '' }) {
   const s = settings();
