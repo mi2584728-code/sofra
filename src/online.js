@@ -9,13 +9,13 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 const pic = (v) => (v && String(v).startsWith('/') ? v : '');
 
-// حد الطلبات والحجوزات: ٣٠ في الساعة لكل IP — متخزن في قاعدة البيانات عشان يشتغل عبر كل النسخ
+// حد الطلبات والحجوزات: ٦٠ في الساعة لكل IP — متخزن في قاعدة البيانات عشان يشتغل عبر كل النسخ
 function limit(req, res, next) {
   const ip = String(req.headers['x-forwarded-for'] || req.ip || 'x').split(',')[0].trim();
   const since = new Date(Date.now() - 3600e3).toISOString();
   db.prepare('DELETE FROM rate_hits WHERE ts < ?').run(new Date(Date.now() - 2 * 3600e3).toISOString());
   const used = db.prepare('SELECT COUNT(*) c FROM rate_hits WHERE ip=? AND ts >= ?').get(ip, since).c;
-  if (used >= 30) return res.status(429).json({ error: 'عدد الطلبات كبير، جرّب بعد شوية أو اتصل بينا' });
+  if (used >= 60) return res.status(429).json({ error: 'عدد الطلبات كبير، جرّب بعد شوية أو اتصل بينا' });
   db.prepare('INSERT INTO rate_hits (ip, ts) VALUES (?,?)').run(ip, new Date().toISOString());
   next();
 }
