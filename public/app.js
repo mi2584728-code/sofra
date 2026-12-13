@@ -446,8 +446,8 @@ async function drawCart() {
     <div class="cart-foot">
       <div class="line"><span>الإجمالي الفرعي</span><b>${money(o.subtotal)}</b></div>
       ${o.discount_amount ? `<div class="line"><span>خصم</span><b>-${money(o.discount_amount)}</b></div>` : ''}
-      ${o.service ? `<div class="line"><span>خدمة ${S.settings.service}%</span><b>${money(o.service)}</b></div>` : ''}
-      <div class="line"><span>ضريبة ${S.settings.tax}%</span><b>${money(o.tax)}</b></div>
+      ${o.service ? `<div class="line"><span>خدمة ${fmt(S.settings.service)}٪</span><b>${money(o.service)}</b></div>` : ''}
+      <div class="line"><span>ضريبة ${fmt(S.settings.tax)}٪</span><b>${money(o.tax)}</b></div>
       ${o.delivery_fee ? `<div class="line"><span>توصيل</span><b>${money(o.delivery_fee)}</b></div>` : ''}
       <div class="line grand"><span>الإجمالي</span><span>${money(o.total)}</span></div>
       <div class="row" style="margin-top:6px">
@@ -1194,7 +1194,7 @@ VIEWS.cash = async function () {
     const r = ans.r || '';
     await api('/cash/move', { method: 'POST', body: { type: 'out', amount: Number(v), reason: r } }); route();
   };
-  if ($('#c-z')) $('#c-z').onclick = () => window.open('/api/cash/zreport?day=' + dayStr(), '_blank');
+  if ($('#c-z')) $('#c-z').onclick = () => window.open('/api/cash/zreport?print=1&day=' + dayStr(), '_blank');
   if ($('#c-report')) $('#c-report').onclick = () => window.open('/api/shifts/' + cash.shift.id + '/report?print=1', '_blank');
   $('#e-add').onclick = () => modal('مصروف', `
     <label>البيان<input id="ex-title"></label><label>المبلغ<input id="ex-amount" type="number"></label>
