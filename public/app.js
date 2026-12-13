@@ -127,7 +127,8 @@ $('#nav-backdrop').addEventListener('click', () => setNav(false));
 $$('#nav a').forEach((a) => a.addEventListener('click', () => setNav(false)));
 $('#help-btn').addEventListener('click', () => modal('اختصارات لوحة المفاتيح', `
   <ul class="facts"><li><b>Alt + D</b> — اللوحة</li><li><b>Alt + N</b> — نقطة البيع</li>
-  <li><b>Alt + K</b> — شاشة المطبخ</li><li><b>Esc</b> — إغلاق النافذة</li>
+  <li><b>Alt + K</b> — شاشة المطبخ</li><li><b>F2</b> — طلب جديد (شاشة الكاشير)</li>
+  <li><b>F4</b> — فتح الدفع (شاشة الكاشير)</li><li><b>Esc</b> — إغلاق النافذة</li>
   <li><b>Tab / Shift+Tab</b> — التنقل بين الحقول</li></ul>`));
 $('#modal-x').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
@@ -141,6 +142,19 @@ document.addEventListener('keydown', (e) => {
   if (e.altKey && e.key === 'n') location.hash = '#/pos';
   if (e.altKey && e.key === 'k') location.hash = '#/kitchen';
   if (e.altKey && e.key === 'd') location.hash = '#/dashboard';
+  // اختصارات الكاشير: F2 طلب جديد، F4 الدفع
+  if (S.view === 'pos' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+    if (e.key === 'F2') {
+      e.preventDefault();
+      if (S.order) { toast('اقفل الطلب الحالي الأول', 'warn'); return; }
+      startOrderModal();
+    }
+    if (e.key === 'F4') {
+      e.preventDefault();
+      const pay = $('#c-pay');
+      if (pay) pay.click(); else toast('مفيش طلب مفتوح', 'warn');
+    }
+  }
 });
 
 async function enter() {
@@ -705,7 +719,7 @@ async function orderModal(id) {
 
 
 /* ---------- شاشة مطبخ تفضل صاحية: Wake Lock + تحديث تلقائي + تنبيه صوتي ---------- */
-const KDS = { timer: null, lock: null, seen: new Set(), lastTicket: null, lastOk: null };
+const KDS = { timer: null, lock: null, seen: new Set(), lastTicket: null, lastOk: null, hideReady: false };
 function kdsBeep() {
   try {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
@@ -771,32 +785,42 @@ async function kdsStart(tickets) {
     } catch (e) { kdsStatus('bad', e.message); }
   }, 20000);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.view === 'kitchen') kdsLock(); });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && S.view === 'kitchen') { kdsLock(); VIEWS.kitchen(); }
+});
 
 /* ---------- شاشة المطبخ ---------- */
 VIEWS.kitchen = async function () {
   const out = await api('/kitchen');
   $('#view').innerHTML = `
-    <div class="row between"><h2>تذاكر المطبخ</h2>
+    <div class="row between"><h2>تذاكر المطبخ (${out.tickets.length})</h2>
       <div class="row"><span class="muted" id="k-clock">${new Date().toLocaleTimeString('ar-EG')}</span>
+      <button class="btn sm" id="k-hide">${KDS.hideReady ? 'إظهار الجاهز' : 'إخفاء الجاهز'}</button>
       <button class="btn sm" id="k-lock" data-on="0">الشاشة مش هتنام</button>
       <button class="btn sm" id="k-refresh">تحديث</button></div></div>
     <p class="muted small">الشاشة بتتحدث لوحدها كل ٢٠ ثانية وبترن لما تيجي تذكرة جديدة. سيبها مفتوحة على تابلت المطبخ.</p>
     <div id="k-status" class="muted small">جارٍ التحديث…</div>
     <div class="kds" id="kds">${out.tickets.map((t) => `<div class="ticket ${t.mins > 20 ? 'late' : ''}">
       <header><span>${t.no}</span><span>${t.table_name || t.type} · ${t.mins} د</span></header>
-      ${t.items.map((i) => `<div class="t-line ${i.status === 'ready' ? 'done' : ''}">
+      ${t.items.filter((i) => !(KDS.hideReady && i.status === 'ready')).map((i) => `<div class="t-line ${i.status === 'ready' ? 'done' : ''}">
         <span><b>${i.qty}×</b> ${i.name}${i.mods.length ? `<div class="muted">${i.mods.map((m) => m.name).join(' + ')}</div>` : ''}</span>
         <button class="btn sm" data-item="${t.id}:${i.id}">${i.status === 'ready' ? '✓' : 'تم'}</button></div>`).join('')}
-      <div class="t-foot"><button class="btn sm" data-ticket="${t.id}">طباعة التذكرة</button>
+      <div class="t-foot"><button class="btn sm" data-all="${t.id}">الكل جاهز</button>
+        <button class="btn sm" data-ticket="${t.id}">طباعة التذكرة</button>
         <button class="btn sm primary" data-bump="${t.id}">إنهاء التذكرة</button></div>
     </div>`).join('') || '<p class="muted">لا تذاكر في الانتظار — كل الطلبات تحت السيطرة 👌</p>'}</div>`;
   $('#k-refresh').onclick = VIEWS.kitchen;
+  $('#k-hide').onclick = () => { KDS.hideReady = !KDS.hideReady; VIEWS.kitchen(); };
   $('#k-lock').onclick = async () => { await kdsLock(); VIEWS.kitchen(); };
+  document.title = out.tickets.length ? '(' + out.tickets.length + ') شاشة المطبخ — سفرة' : 'شاشة المطبخ — سفرة';
   kdsStart(out.tickets);
   $$('[data-item]').forEach((b) => b.onclick = async () => {
     const [o, i] = b.dataset.item.split(':');
     await api(`/kitchen/${o}/item/${i}`, { method: 'POST', body: { status: 'ready' } }); VIEWS.kitchen();
+  });
+  $$('[data-all]').forEach((b) => b.onclick = async () => {
+    await api('/kitchen/' + b.dataset.all + '/bump', { method: 'POST' });
+    toast('التذكرة كلها جاهزة', 'ok'); VIEWS.kitchen();
   });
   $$('[data-ticket]').forEach((b) => b.onclick = () => window.open('/api/kitchen/' + b.dataset.ticket + '/ticket?print=1', '_blank'));
   $$('[data-bump]').forEach((b) => b.onclick = async () => {
@@ -1196,7 +1220,7 @@ VIEWS.reports = async function () {
   $('#view').innerHTML = `
     <div class="row between"><h2>تقارير آخر ١٤ يومًا</h2>
       <div class="row"><button class="btn sm" data-csv="by-item">CSV الأصناف</button><button class="btn sm" data-csv="by-staff">CSV الموظفين</button>
-      <button class="btn sm" data-csv="by-day">CSV الأيام</button><button class="btn sm" onclick="window.print()">طباعة</button></div></div>
+      <button class="btn sm" data-csv="by-day">CSV الأيام</button><button class="btn sm" data-csv="by-hour">CSV الساعات</button><button class="btn sm" onclick="window.print()">طباعة</button></div></div>
     <div class="grid k4" style="margin-top:10px">
       <div class="card stat"><span class="label">إجمالي المبيعات</span><span class="value ok">${money(sum.sales)}</span></div>
       <div class="card stat"><span class="label">عدد الطلبات</span><span class="value">${sum.orders}</span></div>
