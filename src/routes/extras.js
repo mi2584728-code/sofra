@@ -125,6 +125,24 @@ function qrSvg(text) {
   return `<svg viewBox="0 0 ${N * 10} ${N * 10}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="كود QR للقائمة"><rect width="100%" height="100%" fill="#fff"/><g fill="#1c1917">${cells}</g></svg>`;
 }
 
+// ---------- المطبخ: فلتر محطة + مؤقتات ----------
+r.get('/kitchen/station/:station', guard(), (req, res) => {
+  const st = String(req.params.station);
+  const rows = db.prepare(`SELECT oi.id, oi.order_id, oi.name, oi.qty, oi.status, oi.created, oi.station, o.no
+    FROM order_items oi JOIN orders o ON o.id=oi.order_id
+    WHERE o.status IN ('open','preparing') AND oi.status<>'served' AND (?='all' OR oi.station=?)
+    ORDER BY oi.created`).all(st, st);
+  const now2 = Date.now();
+  res.json({ station: st, tickets: rows.map((x) => ({ ...x, age_min: Math.round((now2 - new Date(x.created).getTime()) / 60000) })),
+    late: rows.filter((x) => now2 - new Date(x.created).getTime() > 15 * 60000).length });
+});
+
+r.get('/kitchen/timers', guard(), (req, res) => {
+  const rows = db.prepare(`SELECT oi.id, oi.name, oi.qty, oi.created, oi.station, o.no FROM order_items oi
+    JOIN orders o ON o.id=oi.order_id WHERE oi.status='preparing' ORDER BY oi.created`).all();
+  res.json({ timers: rows.map((x) => ({ ...x, elapsed_min: Math.round((Date.now() - new Date(x.created).getTime()) / 60000) })) });
+});
+
 // ---------- فحص صحة مفصّل ----------
 r.get('/health/detail', (req, res) => {
   const t0 = Date.now();
