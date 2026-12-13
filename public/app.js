@@ -223,7 +223,7 @@ const ROLE_AREAS = {
   cashier: ['dashboard', 'orders', 'pay', 'customers', 'cash', 'menu:read', 'tables', 'delivery', 'shifts'],
   waiter: ['dashboard', 'orders', 'tables', 'menu:read', 'customers', 'delivery'],
   kitchen: ['kitchen', 'menu:read'],
-  store: ['stock', 'purchases', 'suppliers', 'reports'],
+  store: ['stock', 'purchases', 'suppliers'], // المخزن مايشوفش تقارير مالية
 };
 // أول شاشة مسموحة للدور — المطبخ مايشوفش لوحة المبيعات
 const HOME_VIEW = { kitchen: '#/kitchen', store: '#/stock' };
