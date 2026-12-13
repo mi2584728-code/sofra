@@ -212,10 +212,12 @@ html[data-theme="dark"] .table-tile.cleaning{background:#0b1a2e}
 .grid.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .stat{padding:14px}
 .stat-num{font-size:22px;font-weight:800;margin-top:2px}
-.r2-bars{display:grid;gap:4px;margin-top:8px}
-.r2-bar-row{display:grid;grid-template-columns:70px 1fr 70px;gap:8px;align-items:center;font-size:12px}
-.r2-bar{display:block;height:12px;background:var(--brand);border-radius:6px;opacity:.85}
-.r2-bar-val{text-align:end;color:var(--muted)}
+.r2-bars{display:grid;gap:5px;margin-top:10px}
+.r2-bar-row{display:flex;align-items:center;gap:8px;font-size:12px;min-width:0}
+.r2-lbl{flex:0 0 58px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.r2-track{flex:1 1 auto;min-width:0;background:#f1f0ee;border-radius:6px;height:12px;overflow:hidden}
+.r2-track i{display:block;height:12px;background:linear-gradient(90deg,var(--brand-2,#f59e0b),var(--brand));border-radius:6px}
+.r2-val{flex:0 0 76px;text-align:start;color:var(--muted);white-space:nowrap}
 .heat{display:grid;gap:3px;margin-top:10px;overflow:auto}
 .heat-row{display:grid;grid-template-columns:64px repeat(24,minmax(18px,1fr));gap:2px;align-items:center}
 .heat-day{font-size:11px;color:var(--muted)}
