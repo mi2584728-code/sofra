@@ -50,7 +50,7 @@ function page({ title, desc, body, active = '', extraHead = '', path = '' }) {
 <footer class="site-foot">
   <div><b>${esc(s.name || 'سفرة')}</b> — ${esc(s.tagline || 'مطبخ مصري بيتي')}</div>
   <div class="muted">بيانات تجريبية للعرض · الصور بتراخيص حرة موثّقة في <a href="/credits">صفحة المصادر</a></div>
-  <div class="muted">${esc(s.phone || '')}</div>
+  <div class="muted">${s.phone ? esc(s.phone) : 'نسخة تجريبية — مفيش رقم حقيقي متسجل'}</div>
 </footer>
 </body></html>`;
 }
@@ -88,7 +88,7 @@ r.get('/site', (req, res) => {
     <h1>${esc(s.name || 'سفرة')} — أكل بيتي على أصوله</h1>
     <p class="lead">${esc(counts.dishes)} طبق مصري، من الكشري والملوخية للمشاوي والكنافة. كل طبق ليه صورة حقيقية ومكوناته وسعره واضحين.</p>
     <div class="hero-actions"><a class="btn primary" href="/menu">شوف القائمة</a><a class="btn ghost" href="/order">اطلب أونلاين</a></div>
-    <p class="muted small">${esc(s.phone || '')} · مفتوح يوميًا ${esc(s.hours || '١٢ ظهرًا — ٢ بعد منتصف الليل')}</p>
+    <p class="muted small">${s.phone ? esc(s.phone) + ' · ' : ''}مفتوح يوميًا ${esc(s.hours || '١٢ ظهرًا — ٢ بعد منتصف الليل')}${s.phone ? '' : ' · رقم المطعم بيتضاف من الإعدادات'}</p>
   </div>
   <div class="hero-img"><img src="/img/hero-2.jpg" alt="مشاوي على الفحم في سفرة" width="900" height="600"></div>
 </section>
@@ -110,7 +110,7 @@ r.get('/site', (req, res) => {
 </section>
 
 <section class="wrap band">
-  <div><h2>احجز أو اطلب</h2><p class="muted">${esc(counts.guests)} عميل سجّلوا معانا. اطلب أونلاين وتابع حالة طلبك برقمه، أو كلمنا على ${esc(s.phone || '')}.</p></div>
+  <div><h2>احجز أو اطلب</h2><p class="muted">${esc(counts.guests)} عميل سجّلوا معانا. اطلب أونلاين وتابع حالة طلبك برقمه${s.phone ? '، أو كلمنا على ' + esc(s.phone) : ''}.</p></div>
   <div class="row"><a class="btn primary" href="/order">اطلب دلوقتي</a><a class="btn ghost" href="/menu">تصفح القائمة</a></div>
 </section>`,
   }));
