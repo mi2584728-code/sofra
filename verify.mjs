@@ -804,8 +804,10 @@ check([406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417], 'الإيص�
   const o = (await get('/api/orders?status=closed&limit=1')).json.orders[0];
   const r = (await get('/api/orders/' + o.id + '/receipt')).text;
   const s = (await get('/api/settings')).json.settings;
+  // الإيصال بيشيل الإيموجي من النصوص قبل الطباعة (الطابعة الحرارية بتطلع مربعات)، فالمقارنة بتشيله برضه
+  const noEmoji = (t) => String(t || '').replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu, '').trim();
   [s.name, s.phone, s.vat_no, o.no, 'الإجمالي'].forEach((k) => must(r.includes(k), 'ناقص في الإيصال: ' + k));
-  must(r.includes('@media print') && r.includes('qrserver') && r.includes(s.footer));
+  must(r.includes('@media print') && r.includes('qrserver') && r.includes(noEmoji(s.footer)));
   must(r.includes('window.print'));
 });
 check([418, 419, 420, 421, 422], 'فاتورة A4', async () => {
