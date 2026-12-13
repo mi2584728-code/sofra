@@ -39,6 +39,15 @@ CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY, title TEXT, amount 
 CREATE TABLE IF NOT EXISTS deliveries (id INTEGER PRIMARY KEY, order_id INTEGER, driver_id INTEGER, zone_id INTEGER, address TEXT, phone TEXT, status TEXT DEFAULT 'new', dispatched_at TEXT, delivered_at TEXT);
 CREATE TABLE IF NOT EXISTS loyalty (id INTEGER PRIMARY KEY, customer_id INTEGER, points INTEGER, kind TEXT, ref TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT, entity TEXT, entity_id TEXT, detail TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS coupons (id INTEGER PRIMARY KEY, code TEXT UNIQUE, kind TEXT DEFAULT 'percent', value REAL DEFAULT 0,
+  min_subtotal REAL DEFAULT 0, expires TEXT, max_uses INTEGER DEFAULT 0, used INTEGER DEFAULT 0, active INTEGER DEFAULT 1, note TEXT);
+CREATE TABLE IF NOT EXISTS rota (id INTEGER PRIMARY KEY, user_id INTEGER, day TEXT, start TEXT, end TEXT, role TEXT, note TEXT);
+CREATE TABLE IF NOT EXISTS checklists (id INTEGER PRIMARY KEY, kind TEXT, title TEXT, items TEXT, active INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS checklist_runs (id INTEGER PRIMARY KEY, checklist_id INTEGER, user_id INTEGER, day TEXT, done TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY, title TEXT, body TEXT, user_id INTEGER, created TEXT, pinned INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS stock_counts (id INTEGER PRIMARY KEY, day TEXT, user_id INTEGER, status TEXT DEFAULT 'open', note TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS stock_count_lines (id INTEGER PRIMARY KEY, count_id INTEGER, ingredient_id INTEGER, expected REAL, counted REAL, diff REAL);
+CREATE TABLE IF NOT EXISTS referrals (id INTEGER PRIMARY KEY, customer_id INTEGER, code TEXT UNIQUE, invited_phone TEXT, status TEXT DEFAULT 'sent', created TEXT, reward_points INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS printers (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, station TEXT, active INTEGER DEFAULT 1);
 `;
 db.exec(SCHEMA);
