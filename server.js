@@ -16,6 +16,17 @@ if (!db.prepare("SELECT id FROM shifts WHERE closed_at IS NULL").get()) {
   db.prepare('INSERT INTO shifts (user_id,opened_at,opening) VALUES (2,?,500)').run(new Date().toISOString());
 }
 
+// ترويسات أمان + معرّف طلب لكل نداء
+app.use((req, res, next) => {
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-frame-options', 'SAMEORIGIN');
+  res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
+  res.setHeader('permissions-policy', 'geolocation=(), camera=(), microphone=()');
+  res.setHeader('content-security-policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self'");
+  res.setHeader('x-request-id', require('crypto').randomUUID());
+  next();
+});
+
 app.use(express.json({ limit: '12mb' }));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 
@@ -26,6 +37,8 @@ app.use('/api', require('./src/routes/stock'));
 app.use('/api', require('./src/routes/reports'));
 app.use('/api', require('./src/routes/growth'));
 app.use('/api', require('./src/routes/ops'));
+app.use('/api', require('./src/routes/insight'));
+app.use('/api', require('./src/routes/platform'));
 
 // الموقع العام والطلب أونلاين (بدون تسجيل دخول)
 app.use(require('./src/site'));
