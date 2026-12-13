@@ -101,7 +101,7 @@ chk([32, 33, 34, 35, 36], 'كاش الصور وحجمها', async () => {
   must(/immutable/.test(r.headers.get('cache-control') || ''), 'مفيش كاش immutable');
   must(/max-age=2592000/.test(r.headers.get('cache-control') || ''), 'مدة الكاش غلط');
   const css = await get('/site.css');
-  must(/max-age=86400/.test(css.headers.get('cache-control') || ''), 'كاش CSS غلط');
+  must(/max-age=3600/.test(css.headers.get('cache-control') || ''), 'كاش CSS غلط');
 });
 
 chk([37, 38, 39, 40, 41, 42], 'الصور في الواجهة الإدارية والموقع', async () => {
@@ -880,7 +880,7 @@ chk([368, 369, 370, 371], 'الضغط والكاش', async () => {
   const img = await get('/img/hummus.jpg');
   must(/immutable/.test(img.headers.get('cache-control') || ''));
   const js = await get('/round2.js');
-  must(/max-age=86400/.test(js.headers.get('cache-control') || ''), 'كاش JS غلط');
+  must(/max-age=3600/.test(js.headers.get('cache-control') || ''), 'كاش JS غلط');
 });
 
 chk([372, 373, 374, 375, 376, 377], 'أداء الصور والتحميل', async () => {
