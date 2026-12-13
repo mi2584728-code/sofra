@@ -9,11 +9,14 @@
     backup: 'نسخة احتياطية', api: 'توثيق الـAPI', photos: 'صور الأطباق',
   };
   window.R2_TITLES = T;
+  Object.assign(T, { waitlist: 'قائمة الانتظار', drivers: 'السائقون', timers: 'مؤقتات المطبخ', 'orders-query': 'فلترة الطلبات' });
   const NAV = [
     ['#/kpis', 'kpis', '📈', 'المؤشرات'], ['#/forecast', 'forecast', '🔮', 'التوقّع'], ['#/engineering', 'engineering', '🍽️', 'هندسة المنيو'],
     ['#/coupons', 'coupons', '🎟️', 'الكوبونات'], ['#/loyalty', 'loyalty', '⭐', 'الولاء'], ['#/segments', 'segments', '🧩', 'الشرائح'],
     ['#/referrals', 'referrals', '🤝', 'الإحالات'], ['#/rota', 'rota', '🗓️', 'الورديات'], ['#/checklists', 'checklists', '✅', 'قوائم الفتح'],
     ['#/counts', 'counts', '🔢', 'الجرد'], ['#/reorder', 'reorder', '🛒', 'اقتراح شراء'], ['#/prep', 'prep', '🥣', 'قائمة التحضير'],
+    ['#/waitlist', 'waitlist', '⏳', 'قائمة الانتظار'], ['#/drivers', 'drivers', '🛵', 'السائقون'],
+    ['#/timers', 'timers', '⏱️', 'مؤقتات المطبخ'], ['#/orders-query', 'orders-query', '🔎', 'فلترة الطلبات'],
     ['#/announcements', 'announcements', '📣', 'تعميمات'], ['#/photos', 'photos', '📷', 'الصور'], ['#/backup', 'backup', '💾', 'نسخة احتياطية'],
     ['#/api', 'api', '🔌', 'توثيق API'],
   ];
@@ -299,6 +302,65 @@
     $('#view').innerHTML = `<h2>توثيق الـAPI — ${paths.length} مسار</h2>
       <p class="muted">الملف الكامل: <a href="/api/openapi.json" target="_blank">/api/openapi.json</a> (OpenAPI 3.0)</p>
       <div class="card pad0">${table(['المسار', 'الطرق'], paths.sort().map(([p, m]) => [`<code>${p}</code>`, Object.keys(m).join(', ').toUpperCase()]))}</div>`;
+  };
+
+  /* ---------- قائمة الانتظار ---------- */
+  VIEWS.waitlist = async function () {
+    const d = await api('/waitlist');
+    $('#view').innerHTML = `<div class="row between"><h2>قائمة الانتظار (${d.waitlist.length})</h2>
+      <button class="btn sm primary" id="wl-add">+ أضف للانتظار</button></div>
+      <p class="muted">اتقعدوا النهاردة: ${d.seated_today}</p>
+      <div class="card pad0">${table(['الاسم', 'الموبايل', 'أفراد', 'من', ''],
+        d.waitlist.map((w) => [w.name, w.phone, w.guests, dt(w.created), `<button class="btn sm" data-seat="${w.id}">اتقعد</button>`]))}</div>`;
+    $('#wl-add').onclick = () => modal('أضف للانتظار', `
+      <label>الاسم<input id="w-name"></label><label>الموبايل<input id="w-phone" placeholder="01xxxxxxxxx"></label>
+      <label>أفراد<input id="w-guests" type="number" value="2" min="1"></label>
+      <button class="btn primary wide" id="w-save">حفظ</button>`, () => {
+      $('#w-save').onclick = async () => {
+        try { const out = await api('/waitlist', { method: 'POST', body: { name: $('#w-name').value, phone: $('#w-phone').value, guests: Number($('#w-guests').value) } });
+          closeModal(); toast('دخل الانتظار — المتوقع ' + out.eta_min + ' دقيقة', 'ok'); VIEWS.waitlist(); }
+        catch (e) { toast(e.message, 'bad'); }
+      };
+    });
+    $$('[data-seat]').forEach((b) => b.onclick = async () => { await api('/waitlist/' + b.dataset.seat + '/seat', { method: 'POST' }); VIEWS.waitlist(); });
+  };
+
+  /* ---------- السائقون ---------- */
+  VIEWS.drivers = async function () {
+    const d = await api('/drivers');
+    $('#view').innerHTML = `<h2>السائقون والحِمل</h2>
+      <div class="card pad0">${table(['الاسم', 'الموبايل', 'طلبات جارية', 'سلّم النهاردة'],
+        d.drivers.map((x) => [x.name, x.phone || '—', fmt(x.active), fmt(x.done_today)]))}</div>`;
+  };
+
+  /* ---------- مؤقتات المطبخ ---------- */
+  VIEWS.timers = async function () {
+    const d = await api('/kitchen/timers');
+    $('#view').innerHTML = `<h2>مؤقتات المطبخ (${d.timers.length})</h2>
+      <div class="card pad0">${table(['الطلب', 'الصنف', 'كمية', 'المحطة', 'من كام دقيقة'],
+        d.timers.map((t) => [t.no, t.name, fmt(t.qty), t.station, t.elapsed_min > 15 ? `<b style="color:#b91c1c">${t.elapsed_min}</b>` : t.elapsed_min]))}</div>`;
+  };
+
+  /* ---------- فلترة الطلبات ---------- */
+  VIEWS['orders-query'] = async function () {
+    const d = await api('/orders-query?sort=total&dir=desc&limit=30');
+    $('#view').innerHTML = `<div class="row between"><h2>فلترة الطلبات (${d.count})</h2><span class="muted">إجمالي ${money(d.total)}</span></div>
+      <div class="card"><div class="row">
+        <label>الحالة<select id="f-status"><option value="">الكل</option><option value="open">مفتوح</option><option value="preparing">تحضير</option><option value="closed">مغلق</option><option value="void">ملغي</option></select></label>
+        <label>النوع<select id="f-type"><option value="">الكل</option><option value="dine_in">صالة</option><option value="takeaway">تيك أواي</option><option value="delivery">توصيل</option></select></label>
+        <label>بحث بالرقم<input id="f-q" placeholder="SOF-1"></label>
+        <button class="btn sm primary" id="f-go">فلتر</button></div></div>
+      <div class="card pad0">${table(['الطلب', 'النوع', 'الحالة', 'الإجمالي', 'المدفوع', 'التاريخ'],
+        d.rows.map((r) => [r.no, r.type, badge(r.status), money(r.total), money(r.paid), dt(r.created)]))}</div>`;
+    $('#f-go').onclick = async () => {
+      const q = new URLSearchParams({ sort: 'total', dir: 'desc', limit: '30' });
+      if ($('#f-status').value) q.set('status', $('#f-status').value);
+      if ($('#f-type').value) q.set('type', $('#f-type').value);
+      if ($('#f-q').value) q.set('q', $('#f-q').value);
+      const out = await api('/orders-query?' + q.toString());
+      $('#view').querySelector('.card.pad0').innerHTML = table(['الطلب', 'النوع', 'الحالة', 'الإجمالي', 'المدفوع', 'التاريخ'],
+        out.rows.map((r) => [r.no, r.type, badge(r.status), money(r.total), money(r.paid), dt(r.created)]));
+    };
   };
 
   /* ---------- الصور ---------- */
