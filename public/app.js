@@ -114,10 +114,16 @@ $$('.quick .chip').forEach((b) => b.addEventListener('click', async () => {
 }));
 
 $('#logout-btn').addEventListener('click', async () => { await api('/logout', { method: 'POST' }); location.reload(); });
-$('#menu-btn').addEventListener('click', () => {
-  const open = document.body.classList.toggle('nav-open');
+function setNav(open) {
+  document.body.classList.toggle('nav-open', open);
   $('#menu-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
-});
+  const bd = $('#nav-backdrop');
+  if (bd) bd.hidden = !open;
+}
+$('#menu-btn').addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+$('#nav-close').addEventListener('click', () => setNav(false));
+$('#nav-backdrop').addEventListener('click', () => setNav(false));
+$$('#nav a').forEach((a) => a.addEventListener('click', () => setNav(false)));
 $('#help-btn').addEventListener('click', () => modal('اختصارات لوحة المفاتيح', `
   <ul class="facts"><li><b>Alt + D</b> — اللوحة</li><li><b>Alt + N</b> — نقطة البيع</li>
   <li><b>Alt + K</b> — شاشة المطبخ</li><li><b>Esc</b> — إغلاق النافذة</li>
@@ -130,7 +136,7 @@ $('#theme-btn').addEventListener('click', () => {
   localStorage.setItem('sofra-theme', next);
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closeModal(); document.body.classList.remove('nav-open', 'cart-open'); }
+  if (e.key === 'Escape') { closeModal(); setNav(false); document.body.classList.remove('cart-open'); }
   if (e.altKey && e.key === 'n') location.hash = '#/pos';
   if (e.altKey && e.key === 'k') location.hash = '#/kitchen';
   if (e.altKey && e.key === 'd') location.hash = '#/dashboard';
