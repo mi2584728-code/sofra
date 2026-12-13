@@ -293,9 +293,9 @@ r.get('/cash/zreport', guard('cash'), (req, res) => {
   const day = req.query.day || new Date().toISOString().slice(0, 10);
   const s = settings();
   const totals = one("SELECT COALESCE(SUM(subtotal),0) sub, COALESCE(SUM(discount_amount),0) disc, COALESCE(SUM(service),0) svc, COALESCE(SUM(tax),0) tax, COALESCE(SUM(total),0) total, COUNT(*) n FROM orders WHERE status='closed' AND closed_at LIKE ?", day + '%');
-  const byType = all("SELECT type, COUNT(*) n, ROUND(SUM(total)) v FROM orders WHERE status='closed' AND closed_at LIKE ? GROUP BY type", day + '%');
-  const byPay = all(`SELECT p.method, COUNT(*) n, ROUND(SUM(p.amount)) v FROM payments p JOIN orders o ON o.id=p.order_id WHERE o.closed_at LIKE ? GROUP BY p.method`, day + '%');
-  const topItems = all(`SELECT oi.name, SUM(oi.qty) qty, ROUND(SUM(oi.qty*oi.price)) v FROM order_items oi JOIN orders o ON o.id=oi.order_id
+  const byType = all("SELECT type, COUNT(*) n, ROUND(SUM(total),2) v FROM orders WHERE status='closed' AND closed_at LIKE ? GROUP BY type", day + '%');
+  const byPay = all(`SELECT p.method, COUNT(*) n, ROUND(SUM(p.amount),2) v FROM payments p JOIN orders o ON o.id=p.order_id WHERE o.closed_at LIKE ? GROUP BY p.method`, day + '%');
+  const topItems = all(`SELECT oi.name, SUM(oi.qty) qty, ROUND(SUM(oi.qty*oi.price),2) v FROM order_items oi JOIN orders o ON o.id=oi.order_id
     WHERE o.closed_at LIKE ? GROUP BY oi.name ORDER BY qty DESC LIMIT 10`, day + '%');
   const expenses = one('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?', day).v;
   const wasteCost = one(`SELECT COALESCE(SUM(w.qty*i.cost),0) v FROM waste w JOIN ingredients i ON i.id=w.ingredient_id WHERE w.created LIKE ?`, day + '%').v;
@@ -317,16 +317,22 @@ r.get('/cash/zreport', guard('cash'), (req, res) => {
   <h1>${String(s.name || '').replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}]/gu, '').trim()}</h1>
   <div class="c sm">تقرير Z · ${day}</div><div class="hr"></div>
   <div class="row"><span>عدد الطلبات</span><span>${n(totals.n, 0)}</span></div>
-  <div class="row"><span>إجمالي المبيعات</span><span>${n(totals.total)}</span></div>
-  ${byType.map((x) => `<div class="row"><span>${tp[x.type] || x.type} (${n(x.n, 0)})</span><span>${n(x.v)}</span></div>`).join('')}
   <div class="hr"></div>
-  ${byPay.map((x) => `<div class="row"><span>${nm[x.method] || x.method} (${n(x.n, 0)})</span><span>${n(x.v)}</span></div>`).join('')}
-  <div class="hr"></div>
+  <div class="c sm">الحساب</div>
+  <div class="row"><span>المبيعات قبل الخصم</span><span>${n(totals.sub)}</span></div>
   <div class="row"><span>الخصم</span><span>-${n(totals.disc)}</span></div>
+  <div class="row"><span>الخدمة</span><span>${n(totals.svc)}</span></div>
   <div class="row"><span>الضريبة</span><span>${n(totals.tax)}</span></div>
+  <div class="row b"><span>إجمالي المبيعات</span><span>${n(totals.total)}</span></div>
   <div class="row"><span>المصروفات</span><span>-${n(expenses)}</span></div>
   <div class="row"><span>الهالك</span><span>-${n(wasteCost)}</span></div>
   <div class="row b"><span>الصافي</span><span>${n(netV)} ${s.currency}</span></div>
+  <div class="hr"></div>
+  <div class="c sm">حسب النوع</div>
+  ${byType.map((x) => `<div class="row"><span>${tp[x.type] || x.type} (${n(x.n, 0)})</span><span>${n(x.v)}</span></div>`).join('')}
+  <div class="hr"></div>
+  <div class="c sm">حسب طريقة الدفع</div>
+  ${byPay.map((x) => `<div class="row"><span>${nm[x.method] || x.method} (${n(x.n, 0)})</span><span>${n(x.v)}</span></div>`).join('')}
   <div class="hr"></div>
   <div class="c sm">أعلى الأصناف</div>
   ${topItems.map((x) => `<div class="row sm"><span>${x.name}</span><span>${n(x.qty, 0)}× · ${n(x.v)}</span></div>`).join('')}
