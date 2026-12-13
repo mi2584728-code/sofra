@@ -7,6 +7,23 @@ const pic = (v, cls = '') => (v && String(v).startsWith('/') ? `<img class="${cl
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 const money = (n) => fmt(n) + ' ' + (S.settings.currency || 'ج.م');
+// أرقام أي نص (اسم طاولة، عدّاد) بالعربي-هندي — للعرض بس، القيمة الأصلية ما بتتغيرش
+const AR_D = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+const arText = (t) => String(t == null ? '' : t).replace(/[0-9]/g, (d) => AR_D[Number(d)]);
+// جمع عربي: ١ مفرد، ٢ مثنى، ٣–١٠ جمع، ١١+ مفرد منصوب
+const arPlural = (n, one, two, few, many) => {
+  const v = Math.round(Number(n) || 0);
+  if (v === 1) return one;
+  if (v === 2) return two;
+  if (v >= 3 && v <= 10) return few;
+  return many;
+};
+const tablesLabel = (n) => {
+  const v = Math.round(Number(n) || 0);
+  if (v === 1) return 'طاولة واحدة';
+  if (v === 2) return 'طاولتان';
+  return fmt(v) + ' ' + arPlural(v, 'طاولة', 'طاولتان', 'طاولات', 'طاولة');
+};
 const dt = (v) => (v ? new Date(v).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const dayStr = () => new Date().toISOString().slice(0, 10);
 
@@ -69,7 +86,7 @@ function badge(status) {
 function table(cols, rows) {
   if (!rows.length) return '<p class="muted" style="padding:16px">لا توجد بيانات بعد.</p>';
   return `<div class="table-wrap"><table><thead><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    <tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td data-label="${cols[i] || ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
 /* ---------- الدخول والخروج ---------- */
@@ -531,14 +548,14 @@ VIEWS.tables = async function () {
   $('#view').innerHTML = `
     <div class="row between"><h2>مخطط الصالة</h2>
       <div class="row"><button class="btn sm" id="add-table">+ طاولة</button><button class="btn sm" id="add-res">+ حجز</button></div></div>
-    ${zones.map((z) => `<div class="section-head"><h3>${z}</h3><span class="muted">${t.tables.filter((x) => x.zone === z).length} طاولة</span></div>
+    ${zones.map((z) => `<div class="section-head"><h3>${arText(z)}</h3><span class="muted">${tablesLabel(t.tables.filter((x) => x.zone === z).length)}</span></div>
       <div class="floor">${t.tables.filter((x) => x.zone === z).map((x) => `<div class="table-tile ${x.status}" data-id="${x.id}" role="button" tabindex="0">
-        <div class="n">${x.name}</div><div class="s">${x.seats} أفراد</div>
+        <div class="n">${arText(x.name)}</div><div class="s">${fmt(x.seats)} أفراد</div>
         <div class="s">${x.open_order ? x.open_order : (x.status === 'free' ? 'فارغة' : badge(x.status))}</div>
         ${x.open_total ? `<div class="s"><b>${money(x.open_total)}</b></div>` : ''}</div>`).join('')}</div>`).join('')}
     <div class="card" style="margin-top:16px"><h2>الحجوزات</h2>
       ${table(['الاسم', 'الهاتف', 'الأفراد', 'الوقت', 'الطاولة', 'الحالة', ''],
-        res.reservations.map((r) => [r.name, r.phone || '—', r.guests, dt(r.at), r.table_name || '—', badge(r.status),
+        res.reservations.map((r) => [r.name, r.phone ? arText(r.phone) : '—', fmt(r.guests), dt(r.at), arText(r.table_name || '—'), badge(r.status),
           `<button class="btn sm" data-res="${r.id}">تغيير</button>`]))}</div>`;
   $$('.table-tile').forEach((el) => {
     el.onclick = () => tableMenu(Number(el.dataset.id));
@@ -1183,7 +1200,8 @@ VIEWS.cash = async function () {
     const ans = await askModal('إيداع نقدي', [{ id: 'v', label: 'المبلغ', type: 'number', value: 100, step: '0.01' }]);
     if (!ans || ans.v === '') return;
     const v = ans.v;
-    await api('/cash/move', { method: 'POST', body: { type: 'in', amount: Number(v) } }); route();
+    await api('/cash/move', { method: 'POST', body: { type: 'in', amount: Number(v) } });
+    toast('اتسجل ' + money(Number(v)) + ' إيداع في الدرج', 'ok'); route();
   };
   if ($('#c-out')) $('#c-out').onclick = async () => {
     const ans = await askModal('سحب نقدي', [
@@ -1192,7 +1210,8 @@ VIEWS.cash = async function () {
     if (!ans || ans.v === '') return;
     const v = ans.v;
     const r = ans.r || '';
-    await api('/cash/move', { method: 'POST', body: { type: 'out', amount: Number(v), reason: r } }); route();
+    await api('/cash/move', { method: 'POST', body: { type: 'out', amount: Number(v), reason: r } });
+    toast('اتسجل ' + money(Number(v)) + ' سحب من الدرج' + (r ? ' — ' + r : ''), 'ok'); route();
   };
   if ($('#c-z')) $('#c-z').onclick = () => window.open('/api/cash/zreport?print=1&day=' + dayStr(), '_blank');
   if ($('#c-report')) $('#c-report').onclick = () => window.open('/api/shifts/' + cash.shift.id + '/report?print=1', '_blank');
