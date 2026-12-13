@@ -1179,8 +1179,12 @@ VIEWS.settings = async function () {
           <a class="btn" href="#/ideas">أفكار التطوير</a>
         </div>
         <p class="muted small" style="margin-top:8px">الاستيراد بيستبدل البيانات الحالية باللي في الملف. نزّل نسخة قبل أي تحديث للنظام.</p>
-        <h3 style="margin-top:14px">الطابعات</h3>
-        ${table(['الطابعة', 'النوع', 'المحطة'], [['طابعة الكاشير', 'إيصال', 'الكاشير'], ['طابعة المطبخ', 'مطبخ', 'الساخن'], ['طابعة البار', 'مطبخ', 'البار']])}
+        <h3 style="margin-top:14px">الطابعات (٨٠mm)</h3>
+        <p class="muted small">الإيصال وتذكرة المطبخ متظبطين على ورق ٨٠mm. من إعدادات الطباعة في المتصفح اختار طابعة الكاشير كافتراضي، وطابعة المطبخ كافتراضي على جهاز المطبخ.</p>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="print-receipt-test">اختبار طباعة إيصال</button>
+          <button class="btn" id="print-ticket-test">اختبار طباعة تذكرة مطبخ</button>
+        </div>
         <h3 style="margin-top:14px">سجل التغييرات</h3>
         <div id="audit-box" class="muted">جارٍ التحميل…</div>
       </div>
@@ -1213,6 +1217,13 @@ VIEWS.settings = async function () {
     e.target.value = '';
   };
   $('#print-test').onclick = () => window.open('/api/orders/1/receipt?print=1', '_blank');
+  if ($('#print-receipt-test')) $('#print-receipt-test').onclick = () => window.open('/api/orders/1/receipt?print=1', '_blank');
+  if ($('#print-ticket-test')) $('#print-ticket-test').onclick = async () => {
+    const o = await api('/orders?status=open&limit=1');
+    const id = (o.orders[0] || {}).id;
+    if (!id) { toast('مفيش طلب مفتوح للتجربة', 'bad'); return; }
+    window.open('/api/kitchen/' + id + '/ticket?print=1', '_blank');
+  };
   const a = await api('/audit');
   $('#audit-box').innerHTML = table(['الوقت', 'الموظف', 'الإجراء', 'الكيان', 'التفاصيل'],
     a.rows.slice(0, 15).map((r) => [dt(r.created), r.name || '—', r.action, r.entity, r.detail || '—']));
