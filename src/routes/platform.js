@@ -33,6 +33,53 @@ r.get('/backup', guard('reports'), (req, res) => {
   res.json(dump);
 });
 
+// ---------- استيراد نسخة احتياطية ----------
+r.post('/restore', guard('settings'), (req, res) => {
+  const body = req.body || {};
+  const known = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map((t) => t.name));
+  const data = {}; // table -> rows
+  if (body.tables && typeof body.tables === 'object') {
+    Object.keys(body.tables).forEach((t) => { if (known.has(t) && Array.isArray(body.tables[t])) data[t] = body.tables[t]; });
+  } else {
+    // الشكل اللي بيطلعه زرار «نسخة احتياطية JSON» في الإعدادات
+    const map = { '/items': 'items', '/categories': 'categories', '/customers': 'customers', '/ingredients': 'ingredients', '/users': 'users' };
+    Object.keys(map).forEach((k) => {
+      const v = body[k];
+      const rows = v && (v[map[k]] || v.data);
+      if (known.has(map[k]) && Array.isArray(rows)) data[map[k]] = rows;
+    });
+    const st = body['/settings'] && body['/settings'].settings;
+    if (st && typeof st === 'object') data.settings = Object.keys(st).map((k) => ({ key: k, value: String(st[k]) }));
+  }
+  const tables = Object.keys(data);
+  if (!tables.length) return res.status(400).json({ error: 'الملف مش نسخة احتياطية معروفة' });
+  const counts = {};
+  try {
+    const run = db.transaction(() => {
+      db.pragma('foreign_keys = OFF');
+      tables.forEach((t) => db.prepare('DELETE FROM ' + t).run());
+      tables.forEach((t) => {
+        counts[t] = 0;
+        data[t].forEach((row) => {
+          if (!row || typeof row !== 'object') return;
+          const cols = Object.keys(row).filter((c) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(c));
+          if (!cols.length) return;
+          db.prepare('INSERT OR REPLACE INTO ' + t + ' (' + cols.join(',') + ') VALUES (' + cols.map(() => '?').join(',') + ')')
+            .run(...cols.map((c) => (row[c] === undefined ? null : row[c])));
+          counts[t]++;
+        });
+      });
+      db.pragma('foreign_keys = ON');
+    });
+    run();
+  } catch (e) {
+    try { db.pragma('foreign_keys = ON'); } catch (_) {}
+    return res.status(400).json({ error: 'الاستيراد فشل: ' + e.message });
+  }
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  res.json({ ok: true, tables: counts, total, at: now() });
+});
+
 r.get('/backup/summary', guard('reports'), (req, res) => {
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
   const rows = tables.map((t) => ({ table: t.name, rows: db.prepare(`SELECT COUNT(*) c FROM ${t.name}`).get().c }));
