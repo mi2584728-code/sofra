@@ -249,6 +249,33 @@ r.get('/kitchen', guard(), (req, res) => {
   res.json({ tickets });
 });
 
+// تذكرة المطبخ — ورق 80mm
+r.get('/kitchen/:orderId/ticket', guard(), (req, res) => {
+  const o = orderFull(req.params.orderId);
+  if (!o) return res.status(404).send('الطلب غير موجود');
+  const s = settings();
+  const items = o.items.filter((i) => i.status !== 'void');
+  res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>تذكرة ${o.no}</title><style>
+  @page{size:80mm auto;margin:0}html,body{margin:0;background:#fff;color:#000}
+  body{width:72mm;margin:0 auto;padding:3mm 2mm;font:12px/1.5 "Cairo",system-ui,sans-serif}
+  h1{font-size:20px;margin:0;text-align:center;letter-spacing:1px}
+  .c{text-align:center}.sm{font-size:10.5px}.hr{border-top:1px dashed #000;margin:5px 0}
+  table{width:100%;border-collapse:collapse}td{padding:2px 0;vertical-align:top}
+  td.q{width:14mm;font-weight:800;font-size:15px}
+  .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
+  @media print{.btn{display:none}}</style></head><body>
+  <div class="c sm">${printClean(s.name)}</div>
+  <h1>${o.no}</h1>
+  <div class="c">${o.type === 'dine_in' ? 'صالة' + (o.table_name ? ' · ' + o.table_name : '') : (o.type === 'delivery' ? 'توصيل' : 'تيك أواي')}</div>
+  <div class="c sm">${new Date(o.created).toLocaleTimeString('ar-EG')}</div>
+  <div class="hr"></div>
+  <table>${items.map((i) => `<tr><td class="q">${i.qty}×</td><td><b>${i.name}</b>${i.mods && i.mods.length ? '<div class="sm">+ ' + i.mods.map((m) => m.name).join(' · ') + '</div>' : ''}</td></tr>`).join('')}</table>
+  <div class="hr"></div>
+  <div class="c sm">${items.length} صنف · تذكرة مطبخ</div>
+  <button class="btn" onclick="window.print()">طباعة</button>
+  <script>if(location.search.includes('print'))window.print()</script></body></html>`);
+});
+
 r.post('/kitchen/:orderId/item/:itemId', guard('kitchen'), (req, res) => {
   const st = String(req.body.status || 'ready');
   if (!['new', 'preparing', 'ready', 'served'].includes(st)) return res.status(400).json({ error: 'حالة غير معروفة' });
