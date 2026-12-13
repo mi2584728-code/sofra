@@ -224,7 +224,7 @@ const CUSTOMERS = rows(`
 طارق فؤاد|01120000005|٧ شارع الجمهورية|المنتزه
 سلمى حسن|01120000006|٩ شارع المحطة|سيدي جابر`);
 const SETTINGS = {
-  name: 'سفرة', name_en: 'Sofra', phone: '01000000000', address: 'شارع ٤٥، سموحة، الإسكندرية',
+  name: 'سفرة', name_en: 'Sofra', phone: '', address: 'شارع ٤٥، سموحة، الإسكندرية',
   tax: '14', service: '12', currency: 'ج.م', open: '10:00', close: '02:00',
   footer: 'شكرًا لزيارتكم سفرة 🍽️', vat_no: '٥٤٧-١٢٣-٤٥٦', loyalty_rate: '1', points_value: '0.25',
   printer: 'EPSON TM-T20', logo: '🍽️',
