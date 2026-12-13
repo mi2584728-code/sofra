@@ -282,10 +282,27 @@ VIEWS.dashboard = async function () {
     </div>`;
 };
 
+/* ---------- حفظ تلقائي لمسودة الطلب المفتوح ---------- */
+const DRAFT_KEY = 'sofra.openOrder';
+function rememberOrder(o) { try { if (o && o.id) localStorage.setItem(DRAFT_KEY, String(o.id)); else localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+function forgetOrder() { try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+
 /* ---------- نقطة البيع ---------- */
 VIEWS.pos = async function () {
   const [items, cats, tables] = await Promise.all([api('/items?active=1'), api('/categories'), api('/tables')]);
   S.items = items.items; S.cats = cats.categories; S.tables = tables.tables;
+  // لو فيه طلب مفتوح من قبل (رفريش أو قفل الجهاز) نرجّعه
+  if (!S.order) {
+    let saved = 0;
+    try { saved = Number(localStorage.getItem(DRAFT_KEY) || 0); } catch (e) {}
+    if (saved) {
+      try {
+        const back = (await api('/orders/' + saved)).order;
+        if (back && back.status === 'open') { S.order = back; toast('رجّعنا الطلب المفتوح ' + back.no, 'ok'); }
+        else forgetOrder();
+      } catch (e) { forgetOrder(); }
+    }
+  }
   $('#view').innerHTML = `
     <div class="pos">
       <div class="pos-menu">
@@ -346,6 +363,7 @@ function startOrderModal(then) {
 }
 
 async function drawCart() {
+  rememberOrder(S.order);
   const box = $('#cart');
   if (!S.order) {
     box.innerHTML = `<div class="cart-head"><b>الطلب الحالي</b></div>
@@ -438,7 +456,7 @@ function payModal(o) {
         const paid = await api(`/orders/${o.id}/pay`, { method: 'POST', body: { method: $('#p-method').value, amount: Number($('#p-amount').value) } });
         await api(`/orders/${o.id}/close`, { method: 'POST' });
         toast('تم الدفع. الباقي ' + money(paid.change), 'ok');
-        closeModal(); S.order = null; drawCart(); VIEWS.pos();
+        closeModal(); S.order = null; forgetOrder(); drawCart(); VIEWS.pos();
       } catch (e) { toast(e.message, 'bad'); }
     };
   });
