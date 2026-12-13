@@ -130,7 +130,12 @@ r.get('/reports/export', guard('reports'), (req, res) => {
   const [sql, args] = sqlMap[url];
   const rows = all(sql, ...args);
   const cols = rows.length ? Object.keys(rows[0]) : ['empty'];
-  const csv = '\ufeff' + cols.join(',') + '\n' + rows.map((row) => cols.map((c) => `"${String(row[c] ?? '')}"`).join(',')).join('\n');
+  // عناوين الأعمدة بالعربي عشان الملف يتقرا من غير ترجمة
+  const AR_COL = { name: 'الاسم', phone: 'الهاتف', qty: 'الكمية', revenue: 'الإيراد', n: 'العدد', total: 'الإجمالي',
+    day: 'اليوم', hour: 'الساعة', month: 'الشهر', cost: 'التكلفة', value: 'القيمة', stock: 'الرصيد', unit: 'الوحدة',
+    orders: 'الطلبات', staff: 'الموظف', category: 'القسم' };
+  const head = cols.map((c) => '"' + (AR_COL[c] || c) + '"').join(',');
+  const csv = '\ufeff' + head + '\n' + rows.map((row) => cols.map((c) => `"${String(row[c] ?? '')}"`).join(',')).join('\n');
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="sofra-${type}-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.send(csv);
