@@ -23,7 +23,7 @@ const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو
 const arDate = (iso) => {
   const d = new Date(String(iso || '').length <= 10 ? iso + 'T00:00:00' : iso);
   if (isNaN(d.getTime())) return arText(iso);
-  return fmt(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()] + ' ' + fmt(d.getFullYear());
+  return arText(d.getDate()) + ' ' + AR_MONTHS[d.getMonth()] + ' ' + arText(d.getFullYear());
 };
 const tablesLabel = (n) => {
   const v = Math.round(Number(n) || 0);
