@@ -1242,7 +1242,7 @@ VIEWS.settings = async function () {
         </div>
         <button class="btn primary wide" id="set-save" style="margin-top:10px">حفظ الإعدادات</button></div>
       <div class="card"><h2>النظام</h2>
-        <p class="muted">النسخة ٢.٠ · قاعدة بيانات SQLite تُزرع تلقائيًا عند الإقلاع، فإذا أُعيد تشغيل الاستضافة المجانية يفتح الرابط على نظام جاهز.</p>
+        <p class="muted">النسخة ٢.٠ · قاعدة بيانات محلية بتترجع لبيانات العرض مع أي تحديث للنظام، فنزّل نسخة احتياطية قبل أي تحديث.</p>
         <div class="row" style="margin-top:8px">
           <button class="btn" id="backup">تنزيل نسخة احتياطية JSON</button>
           <button class="btn" id="restore">استيراد نسخة احتياطية</button>
