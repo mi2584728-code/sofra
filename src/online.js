@@ -1,7 +1,7 @@
 // الطلب أونلاين: صفحة الطلب، متابعة الطلب، وحجوزات من الموقع (بدون تسجيل دخول)
 const express = require('express');
 const { db, now, money } = require('./db');
-const { settings, recalc, nextNo, audit } = require('./util');
+const { settings, recalc, nextNo, audit, assetVersion } = require('./util');
 const photos = require('./photos.json');
 
 const r = express.Router();
@@ -27,7 +27,7 @@ function shell(title, body, extra = '') {
 <meta name="description" content="اطلب من سفرة أونلاين وتابع طلبك"><meta name="theme-color" content="#0f172a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site.css?v=2"></head><body>
+<link rel="stylesheet" href="/site.css?v=${assetVersion()}"></head><body>
 <header class="site-head"><a class="logo" href="/site"><span>🍽️</span> ${esc(s.name || 'سفرة')}</a>
 <nav class="site-nav"><a href="/site">الرئيسية</a><a href="/menu">القائمة</a><a class="cta" href="/">دخول النظام</a></nav></header>
 <main>${body}</main>
