@@ -82,7 +82,8 @@ app.use(require('./src/online'));
 
 app.get('/healthz', (req, res) => res.json({ ok: true, name: settings().name, time: new Date().toISOString() }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'المسار غير موجود' }));
-app.get('*', (req, res) => { res.setHeader('cache-control', 'no-cache'); res.type('html').send(indexHtml()); });
+// أي مسار تاني: صفحة 404 حقيقية بحالة 404 — مفيش ملفات داخلية ولا شل التطبيق على مسارات وهمية
+app.get('*', (req, res) => { res.setHeader('cache-control', 'no-cache'); require('./src/site').notFound(req, res); });
 app.use((err, req, res, next) => {
   console.error(err.message);
   res.status(err.status || 500).json({ error: err.message || 'خطأ غير متوقع' });
