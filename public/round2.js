@@ -24,17 +24,8 @@
   if (nav) {
     const box = document.createElement('div');
     box.className = 'nav-group';
-    // نخفي أي شاشة الدور مش مسموح له بيها (زي ما بنعمل في القائمة الأساسية)
-    const AREA = {
-      kpis: 'reports', forecast: 'reports', engineering: 'reports', abc: 'reports', basket: 'reports',
-      heatmap: 'reports', compare: 'reports', movers: 'reports', coupons: 'orders', loyalty: 'customers',
-      segments: 'customers', referrals: 'customers', rota: 'shifts', checklists: 'kitchen', counts: 'stock',
-      reorder: 'stock', prep: 'kitchen', waitlist: 'tables', drivers: 'delivery', timers: 'kitchen',
-      'orders-query': 'orders', announcements: 'staff', photos: 'menu:read', backup: 'settings', api: 'settings',
-    };
-    const ok = (v) => (typeof window.__canArea === 'function' ? window.__canArea(AREA[v]) : true);
     box.innerHTML = '<div class="nav-group-title">الجولة التانية</div>' +
-      NAV.filter(([, v]) => ok(v)).map(([h, v, i, t]) => `<a href="${h}" data-view="${v}"><span>${i}</span> ${t}</a>`).join('');
+      NAV.map(([h, v, i, t]) => `<a href="${h}" data-view="${v}"><span>${i}</span> ${t}</a>`).join('');
     nav.appendChild(box);
   }
   const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
