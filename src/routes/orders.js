@@ -322,14 +322,21 @@ r.get('/stats/today', guard(), (req, res) => {
 });
 
 // ---------- الفاتورة والإيصال ----------
+const AR_D = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+// كل رقم في المستند المطبوع بيعدي من هنا: عربي-هندي بفاصلة عشرية عربية
+function arNum(v, dec = 2) {
+  const n = Number(v || 0);
+  const txt = dec === 0 ? String(Math.round(n)) : n.toFixed(dec);
+  return txt.replace(/\d/g, (d) => AR_D[Number(d)]).replace('.', '٫');
+}
 function totalsRows(o, s) {
-  return `<tr><td>الإجمالي قبل الخصم</td><td>${o.subtotal.toFixed(2)}</td></tr>
-  ${o.discount_amount ? `<tr><td>الخصم</td><td>-${o.discount_amount.toFixed(2)}</td></tr>` : ''}
-  ${o.service ? `<tr><td>خدمة ${s.service}%</td><td>${o.service.toFixed(2)}</td></tr>` : ''}
-  <tr><td>ضريبة ${s.tax}%</td><td>${o.tax.toFixed(2)}</td></tr>
-  ${o.delivery_fee ? `<tr><td>توصيل</td><td>${o.delivery_fee.toFixed(2)}</td></tr>` : ''}
-  ${o.tip ? `<tr><td>إكرامية</td><td>${o.tip.toFixed(2)}</td></tr>` : ''}
-  <tr class="grand"><td>الإجمالي</td><td>${o.total.toFixed(2)} ${s.currency}</td></tr>`;
+  return `<tr><td>الإجمالي قبل الخصم</td><td>${arNum(o.subtotal)}</td></tr>
+  ${o.discount_amount ? `<tr><td>الخصم</td><td>-${arNum(o.discount_amount)}</td></tr>` : ''}
+  ${o.service ? `<tr><td>خدمة ${arNum(s.service, 0)}٪</td><td>${arNum(o.service)}</td></tr>` : ''}
+  <tr><td>ضريبة ${arNum(s.tax, 0)}٪</td><td>${arNum(o.tax)}</td></tr>
+  ${o.delivery_fee ? `<tr><td>توصيل</td><td>${arNum(o.delivery_fee)}</td></tr>` : ''}
+  ${o.tip ? `<tr><td>إكرامية</td><td>${arNum(o.tip)}</td></tr>` : ''}
+  <tr class="grand"><td>الإجمالي</td><td>${arNum(o.total)} ${s.currency}</td></tr>`;
 }
 
 r.get('/orders/:id/receipt', guard(), (req, res) => {
@@ -338,7 +345,7 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   const s = settings();
   const cur = s.currency || 'ج.م';
   const line = '<div class="hr"></div>';
-  const pay = o.payments && o.payments.length ? o.payments.map((p) => `${({ cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة' })[p.method] || p.method} ${Number(p.amount).toFixed(2)}`).join(' · ') : '';
+  const pay = o.payments && o.payments.length ? o.payments.map((p) => `${({ cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة' })[p.method] || p.method} ${arNum(p.amount)}`).join(' · ') : '';
   res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>إيصال ${o.no}</title><style>
@@ -369,7 +376,7 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   ${line}
   <table>
   ${o.items.filter((i) => i.status !== 'void').map((i) => `<tr><td>${i.name}${i.mods && i.mods.length ? '<div class="sm">+ ' + i.mods.map((m) => m.name).join(' · ') + '</div>' : ''}</td>
-    <td class="q">${i.qty}×</td><td class="p">${(i.price * i.qty).toFixed(2)}</td></tr>`).join('')}
+    <td class="q">${arNum(i.qty, 0)}×</td><td class="p">${arNum(i.price * i.qty)}</td></tr>`).join('')}
   </table>
   ${line}
   <table>${totalsRows(o, s)}</table>
