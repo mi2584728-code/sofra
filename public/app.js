@@ -161,6 +161,12 @@ const NAV_AREA = {
   dashboard: null, pos: 'orders', tables: 'tables', orders: 'orders', kitchen: 'kitchen',
   delivery: 'delivery', menu: 'menu:read', stock: 'stock', purchases: 'purchases', staff: 'staff',
   customers: 'customers', cash: 'cash', reports: 'reports', settings: 'settings', ideas: null,
+  // شاشات الجولة التانية
+  kpis: 'reports', forecast: 'reports', engineering: 'reports', abc: 'reports', basket: 'reports',
+  heatmap: 'reports', compare: 'reports', movers: 'reports', coupons: 'orders', loyalty: 'customers',
+  segments: 'customers', referrals: 'customers', rota: 'shifts', checklists: 'kitchen', counts: 'stock',
+  reorder: 'stock', prep: 'kitchen', waitlist: 'tables', drivers: 'delivery', timers: 'kitchen',
+  'orders-query': 'orders', announcements: 'staff', photos: 'menu:read', backup: 'settings', api: 'settings',
 };
 const ROLE_AREAS = {
   owner: ['*'], manager: ['*'],
