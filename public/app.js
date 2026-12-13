@@ -1344,7 +1344,7 @@ VIEWS.settings = async function () {
     } catch (err) { toast(err.message, 'bad'); }
     e.target.value = '';
   };
-  $('#print-test').onclick = () => window.open('/api/orders/1/receipt?print=1', '_blank');
+  $('#print-test').onclick = () => window.open('/api/orders/sample/receipt?print=1', '_blank');
   // قائمة الطابعات من الداتا
   const KIND = { receipt: 'إيصال', kitchen: 'مطبخ', bar: 'بار' };
   const myId = () => Number(localStorage.getItem('sofra.myPrinter') || 0);
@@ -1376,7 +1376,7 @@ VIEWS.settings = async function () {
       } catch (e) { toast(e.message, 'bad'); }
     };
   });
-  if ($('#print-receipt-test')) $('#print-receipt-test').onclick = () => window.open('/api/orders/1/receipt?print=1', '_blank');
+  if ($('#print-receipt-test')) $('#print-receipt-test').onclick = () => window.open('/api/orders/sample/receipt?print=1', '_blank');
   if ($('#print-ticket-test')) $('#print-ticket-test').onclick = async () => {
     const o = await api('/orders?status=open&limit=1');
     const id = (o.orders[0] || {}).id;
