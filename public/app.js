@@ -134,7 +134,7 @@ async function route() {
   const titles = { dashboard: 'اللوحة', pos: 'نقطة البيع', tables: 'الطاولات', orders: 'الطلبات', kitchen: 'شاشة المطبخ',
     delivery: 'التوصيل', menu: 'القائمة', stock: 'المخزون', purchases: 'المشتريات', staff: 'الموظفون',
     customers: 'العملاء', cash: 'الخزنة والتقفيل', reports: 'التقارير', settings: 'الإعدادات', ideas: 'أفكار التطوير' };
-  $('#page-title').textContent = titles[name] || 'سفرة';
+  $('#page-title').textContent = titles[name] || (window.R2_TITLES && window.R2_TITLES[name]) || 'سفرة';
   const view = VIEWS[name] || VIEWS.dashboard;
   try {
     $('#view').innerHTML = '<p class="muted">جارٍ التحميل…</p>';
