@@ -43,8 +43,8 @@ r.get('/backup/summary', guard('reports'), (req, res) => {
 // ---------- توثيق API ----------
 r.get('/openapi.json', (req, res) => {
   const paths = {};
-  ['auth', 'menu', 'orders', 'stock', 'reports', 'growth', 'ops', 'insight', 'platform'].forEach((m) => {
-    const file = m === 'platform' ? path.join(__dirname, '..', 'routes', 'platform.js') : path.join(__dirname, '..', 'routes', m + '.js');
+  ['auth', 'menu', 'orders', 'stock', 'reports', 'growth', 'ops', 'insight', 'platform', 'extras'].forEach((m) => {
+    const file = path.join(__dirname, '..', 'routes', m + '.js');
     if (!fs.existsSync(file)) return;
     const src = fs.readFileSync(file, 'utf8');
     const re = /r\.(get|post|put|patch|delete)\('([^']+)'/g;
@@ -54,6 +54,19 @@ r.get('/openapi.json', (req, res) => {
       const p = '/api' + (m === 'auth' && hit[2] === '/login' ? '/login' : hit[2]);
       paths[p] = paths[p] || {};
       paths[p][method] = { summary: m + ' ' + hit[2], responses: { 200: { description: 'ok' } } };
+    }
+  });
+  // مسارات الموقع العام والطلب أونلاين
+  ['../site.js', '../online.js'].forEach((f) => {
+    const file = path.join(__dirname, f);
+    if (!fs.existsSync(file)) return;
+    const src = fs.readFileSync(file, 'utf8');
+    const re = /r\.(get|post|put|patch|delete)\('([^']+)'/g;
+    let hit;
+    while ((hit = re.exec(src))) {
+      const p = hit[2].startsWith('/api') ? hit[2] : hit[2];
+      paths[p] = paths[p] || {};
+      paths[p][hit[1]] = { summary: f + ' ' + hit[2], responses: { 200: { description: 'ok' } } };
     }
   });
   res.json({ openapi: '3.0.0', info: { title: 'سفرة API', version: VERSION, description: 'واجهة نظام إدارة المطعم' }, paths });
