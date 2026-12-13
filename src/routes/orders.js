@@ -330,7 +330,8 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   ${line}
   <div class="no">${o.no}</div>
   <div class="c sm">${new Date(o.created).toLocaleString('ar-EG')}<br>
-  ${o.type === 'dine_in' ? 'صالة' + (o.table_name ? ' · ' + o.table_name : '') : (o.type === 'delivery' ? 'توصيل' + (o.zone_name ? ' · ' + o.zone_name : '') : 'تيك أواي')}${o.staff_name ? ' · ' + o.staff_name : ''}</div>
+  ${o.type === 'dine_in' ? 'صالة' + (o.table_name ? ' · ' + o.table_name : '') : (o.type === 'delivery' ? 'توصيل' + (o.zone_name ? ' · ' + o.zone_name : '') : 'تيك أواي')}</div>
+  ${o.staff_name ? '<div class="c sm">الكاشير: ' + o.staff_name + '</div>' : ''}
   ${line}
   <table>
   ${o.items.filter((i) => i.status !== 'void').map((i) => `<tr><td>${i.name}${i.mods && i.mods.length ? '<div class="sm">+ ' + i.mods.map((m) => m.name).join(' · ') + '</div>' : ''}</td>
@@ -340,7 +341,7 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   <table>${totalsRows(o, s)}</table>
   ${pay ? line + `<div class="row sm"><span>الدفع</span><span>${pay}</span></div>` : ''}
   ${line}
-  <div class="c sm">تابع طلبك على<br><b>/track/${o.no}</b></div>
+  <div class="c sm">تابع طلبك على<br><b dir="ltr" style="display:inline-block">${(req.headers['x-forwarded-host'] || req.headers.host || '') + '/track/' + o.no}</b></div>
   ${s.footer ? '<div class="c sm" style="margin-top:4px">' + s.footer + '</div>' : ''}
   <div class="c sm" style="margin-top:6px">شكرًا لزيارتكم · ${cur}</div>
   <button class="btn" onclick="window.print()">طباعة</button>
