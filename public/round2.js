@@ -9,7 +9,7 @@
     backup: 'نسخة احتياطية', api: 'توثيق الـAPI', photos: 'صور الأطباق',
   };
   window.R2_TITLES = T;
-  Object.assign(T, { waitlist: 'قائمة الانتظار', drivers: 'السائقون', timers: 'مؤقتات المطبخ', 'orders-query': 'فلترة الطلبات' });
+  Object.assign(T, { dayClose: 'تقفيل اليوم', waitlist: 'قائمة الانتظار', drivers: 'السائقون', timers: 'مؤقتات المطبخ', 'orders-query': 'فلترة الطلبات' });
   const NAV = [
     ['#/kpis', 'kpis', '📈', 'المؤشرات'], ['#/forecast', 'forecast', '🔮', 'التوقّع'], ['#/engineering', 'engineering', '🍽️', 'هندسة المنيو'],
     ['#/coupons', 'coupons', '🎟️', 'الكوبونات'], ['#/loyalty', 'loyalty', '⭐', 'الولاء'], ['#/segments', 'segments', '🧩', 'الشرائح'],
@@ -18,7 +18,7 @@
     ['#/waitlist', 'waitlist', '⏳', 'قائمة الانتظار'], ['#/drivers', 'drivers', '🛵', 'السائقون'],
     ['#/timers', 'timers', '⏱️', 'مؤقتات المطبخ'], ['#/orders-query', 'orders-query', '🔎', 'فلترة الطلبات'],
     ['#/announcements', 'announcements', '📣', 'تعميمات'], ['#/photos', 'photos', '📷', 'الصور'], ['#/backup', 'backup', '💾', 'نسخة احتياطية'],
-    ['#/api', 'api', '🔌', 'توثيق API'],
+    ['#/api', 'api', '🔌', 'توثيق API'], ['#/day-close', 'day-close', '🌙', 'تقفيل اليوم'],
   ];
   const nav = document.getElementById('nav');
   if (nav) {
@@ -36,6 +36,46 @@
       <b class="r2-val">${fmt(r[val])}</b></div>`).join('')}</div>`;
   };
   const stat = (k, v, hint = '') => `<div class="card stat"><div class="muted">${k}</div><div class="stat-num">${v}</div>${hint ? `<div class="muted small">${hint}</div>` : ''}</div>`;
+
+  /* ---------- تقفيل اليوم ---------- */
+  VIEWS.dayClose = async function () {
+    const z = await api('/cash/zreport');
+    const day = z.day;
+    const link = '/api/day-report?day=' + day;
+    const summary = 'تقرير ' + z.name + ' — ' + day +
+      '\nالطلبات: ' + z.totals.n + '\nالمبيعات: ' + Number(z.totals.total).toFixed(2) + ' ' + z.currency +
+      '\nمصروفات: ' + Number(z.expenses).toFixed(2) + '\nالصافي: ' + Number(z.net).toFixed(2);
+    const wa = 'https://wa.me/?text=' + encodeURIComponent(summary);
+    const mail = 'mailto:?subject=' + encodeURIComponent('تقرير يوم ' + day + ' — ' + z.name) + '&body=' + encodeURIComponent(summary);
+    $('#view').innerHTML = `
+      <div class="row between"><h2>تقفيل اليوم</h2>
+        <div class="row"><button class="btn sm" id="dc-print">طباعة ٨٠mm</button></div></div>
+      <div class="grid k4">
+        <div class="card stat"><span class="label">طلبات</span><span class="value">${fmt(z.totals.n)}</span></div>
+        <div class="card stat"><span class="label">مبيعات</span><span class="value ok">${money(z.totals.total)}</span></div>
+        <div class="card stat"><span class="label">مصروفات</span><span class="value bad">${money(z.expenses)}</span></div>
+        <div class="card stat"><span class="label">الصافي</span><span class="value">${money(z.net)}</span></div>
+      </div>
+      <div class="grid k2" style="margin-top:14px">
+        <div class="card"><h3>حسب طريقة الدفع</h3>
+          ${table(['الطريقة', 'عدد', 'الإجمالي'], (z.by_payment || []).map((x) => [x.method, x.n, money(x.v)]))}</div>
+        <div class="card"><h3>حسب نوع الطلب</h3>
+          ${table(['النوع', 'عدد', 'الإجمالي'], (z.by_type || []).map((x) => [x.type, x.n, money(x.v)]))}</div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3>الأكثر مبيعًا</h3>
+        ${table(['الصنف', 'الكمية', 'القيمة'], (z.top_items || []).map((x) => [x.name, fmt(x.qty), money(x.v)]))}</div>
+      <div class="card" style="margin-top:14px"><h3>إرسال التقرير لصاحب المطعم</h3>
+        <p class="muted small">اللينكات دي بتفتح واتساب أو الإيميل على جهازك ومعاها نص التقرير جاهز — مفيش أي حساب خارجي مربوط بالنظام.</p>
+        <div class="row"><a class="btn primary" href="${wa}" target="_blank" rel="noopener">واتساب</a>
+        <a class="btn" href="${mail}">إيميل</a>
+        <button class="btn" id="dc-copy">انسخ النص</button></div></div>`;
+    $('#dc-print').onclick = () => window.open(link + '&print=1', '_blank');
+    $('#dc-copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(summary); toast('اتنسخ', 'ok'); } catch (e) { toast('المتصفح منع النسخ', 'bad'); }
+    };
+  };
+
+  VIEWS['day-close'] = VIEWS.dayClose;
 
   /* ---------- المؤشرات ---------- */
   VIEWS.kpis = async function () {
