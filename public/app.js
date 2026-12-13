@@ -376,6 +376,14 @@ async function drawCart() {
       </div>
       <button class="btn primary wide" id="c-pay" style="margin-top:6px">💵 الدفع ${money(o.total)}</button>
     </div>`;
+  // زرار عائم على الموبايل: من غيره مفيش طريقة تفتح السلة أو تدفع
+  const fab = $('#cart-fab');
+  if (fab) {
+    const lines = o.items.filter((x) => x.status !== 'void').length;
+    fab.hidden = !lines;
+    $('#cart-fab-total').textContent = lines ? money(o.total) + ' · ' + lines + ' صنف' : '';
+    fab.onclick = () => document.body.classList.add('cart-open');
+  }
   $$('[data-inc]').forEach((b) => b.onclick = () => changeQty(Number(b.dataset.inc), 1));
   $$('[data-dec]').forEach((b) => b.onclick = () => changeQty(Number(b.dataset.dec), -1));
   $('#c-close-cart').onclick = () => document.body.classList.remove('cart-open');
