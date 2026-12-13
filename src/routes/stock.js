@@ -6,6 +6,18 @@ const { guard } = require('../mw');
 
 const r = express.Router();
 const one = (sql, ...a) => db.prepare(sql).get(...a);
+// مصروفات الوردية: المرتبط بيها + القديم اللي مالوش وردية بيتحسب على أول وردية في اليوم
+function shiftExpenses(shift) {
+  if (!shift) return 0;
+  const first = db.prepare('SELECT id FROM shifts WHERE substr(opened_at,1,10)=substr(?,1,10) ORDER BY id LIMIT 1').get(shift.opened_at);
+  const v = db.prepare('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE shift_id=? OR (shift_id IS NULL AND ?=?)')
+    .get(shift.id, first ? first.id : -1, shift.id).v;
+  return money(v);
+}
+function openShift() {
+  return db.prepare('SELECT * FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1').get();
+}
+
 const all = (sql, ...a) => db.prepare(sql).all(...a);
 
 // ---------- المكوّنات ----------
@@ -194,8 +206,9 @@ r.post('/expenses', guard('cash'), (req, res) => {
   const b = req.body || {};
   if (!b.title || !b.amount) return res.status(400).json({ error: 'البيان والمبلغ مطلوبان' });
   if (Number(b.amount) <= 0) return res.status(400).json({ error: 'المبلغ يجب أن يكون أكبر من صفر' });
-  const info = db.prepare('INSERT INTO expenses (title,amount,category,day,user_id,note) VALUES (?,?,?,?,?,?)')
-    .run(b.title, money(b.amount), b.category || 'تشغيل', b.day || new Date().toISOString().slice(0, 10), req.user.id, b.note || '');
+  const sh = openShift();
+  const info = db.prepare('INSERT INTO expenses (title,amount,category,day,user_id,note,shift_id) VALUES (?,?,?,?,?,?,?)')
+    .run(b.title, money(b.amount), b.category || 'تشغيل', b.day || new Date().toISOString().slice(0, 10), req.user.id, b.note || '', sh ? sh.id : null);
   audit(req.user, 'expense', 'expense', info.lastInsertRowid, b.title + ' ' + b.amount);
   res.status(201).json({ id: info.lastInsertRowid });
 });
@@ -215,7 +228,7 @@ r.get('/cash', guard('cash'), (req, res) => {
   const byMethod = all(`SELECT p.method, ROUND(SUM(p.amount),2) total, COUNT(*) n FROM payments p JOIN orders o ON o.id=p.order_id
     WHERE o.closed_at >= ? AND o.closed_at <= ? GROUP BY p.method`, from, to);
   const sales = one("SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE status='closed' AND closed_at >= ? AND closed_at <= ?", from, to);
-  const expenses = one('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?', day).v;
+  const expenses = shift ? shiftExpenses(shift) : one('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?', day).v;
   const cash = (byMethod.find((m) => m.method === 'cash') || { total: 0 }).total;
   const refunds = one("SELECT COALESCE(SUM(-amount),0) v FROM payments WHERE method='refund' AND created >= ? AND created <= ?", from, to).v;
   res.json({ shift, day, by_method: byMethod, sales, expenses, cash_sales: cash, refunds,
@@ -226,8 +239,9 @@ r.post('/cash/move', guard('cash'), (req, res) => {
   const b = req.body || {};
   if (!b.amount || Number(b.amount) <= 0) return res.status(400).json({ error: 'المبلغ مطلوب' });
   if (b.type === 'out') {
-    const info = db.prepare('INSERT INTO expenses (title,amount,category,day,user_id,note) VALUES (?,?,?,?,?,?)')
-      .run(b.reason || 'سحب من الخزنة', money(b.amount), 'خزنة', new Date().toISOString().slice(0, 10), req.user.id, 'cash-out');
+    const sh = openShift();
+    const info = db.prepare('INSERT INTO expenses (title,amount,category,day,user_id,note,shift_id) VALUES (?,?,?,?,?,?,?)')
+      .run(b.reason || 'سحب من الخزنة', money(b.amount), 'خزنة', new Date().toISOString().slice(0, 10), req.user.id, 'cash-out', sh ? sh.id : null);
     audit(req.user, 'cash-out', 'expense', info.lastInsertRowid, String(b.amount));
     return res.status(201).json({ id: info.lastInsertRowid, type: 'out' });
   }
