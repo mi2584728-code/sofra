@@ -144,7 +144,12 @@ r.post('/attendance/checkout', guard(), (req, res) => {
 });
 
 r.get('/audit', guard('reports'), (req, res) => {
-  res.json({ rows: db.prepare('SELECT a.*, u.name FROM audit a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT 100').all() });
+  // آخر ٢٠٠ عملية + الإجمالي، عشان الشاشات والفحص يقدروا يقيسوا النمو
+  const limit = Math.min(500, Number(req.query.limit || 200));
+  res.json({
+    total: db.prepare('SELECT COUNT(*) c FROM audit').get().c,
+    rows: db.prepare('SELECT a.*, u.name FROM audit a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.id DESC LIMIT ?').all(limit),
+  });
 });
 
 module.exports = r;
