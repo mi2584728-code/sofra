@@ -6,6 +6,14 @@ const { audit, settings } = require('../util');
 const { user, guard } = require('../mw');
 
 const r = express.Router();
+// مصروفات الوردية: المرتبط بيها + القديم اللي مالوش وردية على أول وردية في اليوم
+function shiftExpenses(shift) {
+  if (!shift) return 0;
+  const first = db.prepare('SELECT id FROM shifts WHERE substr(opened_at,1,10)=substr(?,1,10) ORDER BY id LIMIT 1').get(shift.opened_at);
+  const v = db.prepare('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE shift_id=? OR (shift_id IS NULL AND ?=?)')
+    .get(shift.id, first ? first.id : -1, shift.id).v;
+  return Math.round(Number(v || 0) * 100) / 100;
+}
 const printClean = (x) => String(x == null ? '' : x)
   .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, '')
   .replace(/\s{2,}/g, ' ').trim();
@@ -102,7 +110,7 @@ r.get('/shifts/:id/summary', guard('shifts'), (req, res) => {
   const pay = db.prepare(`SELECT p.method, COALESCE(SUM(p.amount),0) total, COUNT(*) n FROM payments p
     JOIN orders o ON o.id=p.order_id WHERE o.closed_at BETWEEN ? AND ? GROUP BY p.method`).all(s.opened_at, end);
   const sales = db.prepare('SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE closed_at BETWEEN ? AND ?').get(s.opened_at, end);
-  const expenses = db.prepare('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?').get(String(s.opened_at).slice(0, 10)).v;
+  const expenses = shiftExpenses(s);
   const cash = (pay.find((p) => p.method === 'cash') || { total: 0 }).total;
   res.json({ shift: s, by_method: pay, sales, expenses, cash_sales: cash, expected_cash: Math.round((s.opening + cash - expenses) * 100) / 100 });
 });
@@ -115,7 +123,7 @@ r.get('/shifts/:id/report', guard('shifts'), (req, res) => {
   const pay = db.prepare(`SELECT p.method, COALESCE(SUM(p.amount),0) total, COUNT(*) n FROM payments p
     JOIN orders o ON o.id=p.order_id WHERE o.closed_at BETWEEN ? AND ? GROUP BY p.method`).all(s.opened_at, end);
   const sales = db.prepare('SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE closed_at BETWEEN ? AND ?').get(s.opened_at, end);
-  const expenses = db.prepare('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?').get(String(s.opened_at).slice(0, 10)).v;
+  const expenses = shiftExpenses(s);
   const cash = (pay.find((x) => x.method === 'cash') || { total: 0 }).total;
   const expected = Math.round((s.opening + cash - expenses) * 100) / 100;
   const st = settings();
