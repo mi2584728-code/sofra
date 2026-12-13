@@ -213,6 +213,30 @@ function askModal(title, fields, note = '') {
   });
 }
 
+/* ---------- تعريب كامل: مفيش كلمة إنجليزي تظهر للمستخدم ---------- */
+const AR_MAP = {
+  open: 'مفتوح', preparing: 'بيتحضّر', ready: 'جاهز', paid: 'مدفوع', closed: 'مقفول', void: 'ملغي',
+  served: 'اتقدم', booked: 'محجوز', seated: 'قاعد', cancelled: 'ملغي', no_show: 'مجاش', pending: 'مستني',
+  dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'توصيل', pickup: 'استلام',
+  cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة', refund: 'استرجاع',
+  owner: 'مالك', manager: 'مدير', cashier: 'كاشير', waiter: 'ويتر', kitchen: 'مطبخ', store: 'مخزن',
+  hot: 'ساخن', cold: 'بارد', bar: 'بار', dessert: 'حلويات', drinks: 'مشروبات',
+  CSV: 'تصدير', JSON: 'نسخة', mm: 'مم', kg: 'كجم', g: 'جم', l: 'لتر', ml: 'مل', pcs: 'قطعة',
+  receipt: 'إيصال', bar_printer: 'بار', EXPIRED: 'منتهي', RAMADAN15: 'رمضان١٥',
+};
+function arabize(root) {
+  if (!root) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+  const nodes = [];
+  while (walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach((n) => {
+    const t = n.nodeValue;
+    if (!t || !/[A-Za-z_]/.test(t)) return;
+    const out = t.replace(/[A-Za-z_][A-Za-z0-9_]*/g, (w) => (AR_MAP[w] !== undefined ? AR_MAP[w] : w));
+    if (out !== t) n.nodeValue = out;
+  });
+}
+
 const VIEWS = {};
 async function route() {
   const name = (location.hash.replace('#/', '') || 'dashboard').split('?')[0];
@@ -232,6 +256,7 @@ async function route() {
   try {
     $('#view').innerHTML = '<p class="muted">جارٍ التحميل…</p>';
     await view();
+    arabize($('#view'));
   } catch (e) {
     $('#view').innerHTML = `<div class="card"><b>تعذر تحميل الشاشة</b><p class="muted">${e.message}</p></div>`;
   }
@@ -371,8 +396,27 @@ async function drawCart() {
   if (!S.order) {
     box.innerHTML = `<div class="cart-head"><b>الطلب الحالي</b></div>
       <div class="cart-body"><p class="muted">اضغط على صنف لبدء طلب جديد، أو اختر طاولة من شاشة الطاولات.</p></div>
-      <div class="cart-foot"><button class="btn primary wide" id="new-order">+ طلب جديد</button></div>`;
+      <div class="cart-foot"><button class="btn primary wide" id="new-order">+ طلب جديد</button>
+        <button class="btn wide" id="repeat-order" style="margin-top:6px">🔁 نفس آخر طلب</button></div>`;
     $('#new-order').onclick = () => startOrderModal();
+    $('#repeat-order').onclick = async () => {
+      try {
+        const list = await api('/orders?status=closed&limit=1');
+        const last = (list.orders || [])[0];
+        if (!last) { toast('مفيش طلبات مقفولة النهاردة', 'bad'); return; }
+        const full = await api('/orders/' + last.id);
+        const items = (full.order.items || []).filter((i) => i.status !== 'void');
+        if (!items.length) { toast('آخر طلب مفيهوش أصناف', 'bad'); return; }
+        startOrderModal(async () => {
+          for (const it of items) {
+            await api('/orders/' + S.order.id + '/items', { method: 'POST', body: { item_id: it.item_id, qty: it.qty } });
+          }
+          S.order = (await api('/orders/' + S.order.id)).order;
+          drawCart();
+          toast('اتعمل طلب زي ' + last.no, 'ok');
+        });
+      } catch (e) { toast(e.message, 'bad'); }
+    };
     return;
   }
   const o = S.order;
@@ -1002,9 +1046,18 @@ VIEWS.customers = async function () {
   const out = await api('/customers');
   $('#view').innerHTML = `
     <div class="row between"><h2>العملاء (${out.customers.length})</h2><button class="btn sm primary" id="cu-add">+ عميل</button></div>
-    <div class="card pad0" style="margin-top:10px">${table(['الاسم', 'الهاتف', 'المنطقة', 'الزيارات', 'إجمالي الشراء', 'النقاط', ''],
-      out.customers.map((c) => [c.name, c.phone, c.area || '—', c.visits, money(c.spent), `<b>${c.points}</b>`,
-        `<button class="btn sm" data-c="${c.id}">السجل</button>`]))}</div>`;
+    <input id="cu-search" placeholder="🔍 دوّر بالاسم أو الموبايل" style="margin-top:10px">
+    <div class="card pad0" id="cu-table" style="margin-top:10px"></div>`;
+  const drawCu = (q) => {
+    const term = String(q || '').trim();
+    const rows = out.customers.filter((c) => !term || c.name.includes(term) || String(c.phone || '').includes(term));
+    $('#cu-table').innerHTML = table(['الاسم', 'الهاتف', 'المنطقة', 'الزيارات', 'إجمالي الشراء', 'النقاط', ''],
+      rows.map((c) => [c.name, c.phone, c.area || '—', c.visits, money(c.spent), `<b>${c.points}</b>`,
+        `<button class="btn sm" data-c="${c.id}">السجل</button>`])) || '<p class="muted" style="padding:10px">مفيش عميل بالاسم أو الرقم ده</p>';
+    $$('[data-c]').forEach((b) => b.onclick = () => custHistory(b.dataset.c));
+  };
+  drawCu('');
+  $('#cu-search').addEventListener('input', (e) => drawCu(e.target.value));
   $('#cu-add').onclick = () => modal('عميل جديد', `
     <label>الاسم<input id="cu-name"></label><label>الهاتف<input id="cu-phone"></label>
     <label>العنوان<input id="cu-addr"></label><label>المنطقة<input id="cu-area"></label>
@@ -1017,8 +1070,8 @@ VIEWS.customers = async function () {
       } catch (e) { toast(e.message, 'bad'); }
     };
   });
-  $$('[data-c]').forEach((b) => b.onclick = async () => {
-    const h = await api('/customers/' + b.dataset.c + '/history');
+  const custHistory = async (id) => {
+    const h = await api('/customers/' + id + '/history');
     modal('سجل ' + h.customer.name, `
       <div class="row between"><span>النقاط</span><b>${h.customer.points}</b></div>
       <div class="row between"><span>إجمالي الشراء</span><b>${money(h.customer.spent)}</b></div>
@@ -1036,7 +1089,7 @@ VIEWS.customers = async function () {
           if (p) { try { await api('/customers/' + h.customer.id + '/points', { method: 'POST', body: { points: -Number(p), kind: 'redeem' } }); closeModal(); VIEWS.customers(); } catch (e) { toast(e.message, 'bad'); } }
         };
       });
-  });
+  };
 };
 
 /* ---------- الخزنة والتقفيل ---------- */
