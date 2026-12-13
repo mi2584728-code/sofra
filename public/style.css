@@ -111,7 +111,7 @@ html[data-theme="dark"] .tag.info{background:#0c2d6b;color:#93c5fd}
 .cart{flex:0 0 340px;width:340px}
 .pos-menu{display:grid;gap:12px}
 .cats{display:flex;gap:6px;overflow:auto;padding-bottom:4px}
-.cats button{white-space:nowrap}
+.cats button{white-space:nowrap;flex:0 0 auto}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
 .item-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;
   display:grid;gap:4px;text-align:center;transition:transform .08s,border-color .15s}
