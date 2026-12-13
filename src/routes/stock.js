@@ -211,12 +211,13 @@ r.get('/cash', guard('cash'), (req, res) => {
   const day = new Date().toISOString().slice(0, 10);
   // لو فيه وردية مفتوحة، كل الأرقام بتتحسب من لحظة فتحها (زي شاشة تقفيل الوردية بالظبط)
   const from = shift ? shift.opened_at : day + 'T00:00:00.000Z';
+  const to = now(); // من غير حد أعلى كانت طلبات لسه ما اتعملتش بتتحسب
   const byMethod = all(`SELECT p.method, ROUND(SUM(p.amount),2) total, COUNT(*) n FROM payments p JOIN orders o ON o.id=p.order_id
-    WHERE o.closed_at >= ? GROUP BY p.method`, from);
-  const sales = one("SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE status='closed' AND closed_at >= ?", from);
+    WHERE o.closed_at >= ? AND o.closed_at <= ? GROUP BY p.method`, from, to);
+  const sales = one("SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE status='closed' AND closed_at >= ? AND closed_at <= ?", from, to);
   const expenses = one('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?', day).v;
   const cash = (byMethod.find((m) => m.method === 'cash') || { total: 0 }).total;
-  const refunds = one("SELECT COALESCE(SUM(-amount),0) v FROM payments WHERE method='refund' AND created >= ?", from).v;
+  const refunds = one("SELECT COALESCE(SUM(-amount),0) v FROM payments WHERE method='refund' AND created >= ? AND created <= ?", from, to).v;
   res.json({ shift, day, by_method: byMethod, sales, expenses, cash_sales: cash, refunds,
     expected: shift ? money(shift.opening + cash - expenses - refunds) : null });
 });
