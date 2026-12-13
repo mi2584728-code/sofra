@@ -9,9 +9,16 @@ const photos = require('./photos.json');
 const r = express.Router();
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pic = (v) => (v && String(v).startsWith('/') ? v : '');
+// صورة متجاوبة: مقاس صغير للكروت + srcset بثلاث مقاسات
+function img(v, alt, w = 480, h = 360, cls = '') {
+  const src = pic(v);
+  if (!src) return `<div class="noimg">${esc(v || '🍽️')}</div>`;
+  const thumb = src.replace('/img/', '/img/t/');
+  return `<img class="${cls}" src="${esc(thumb)}" srcset="${esc(thumb)} 480w, ${esc(src)} 1280w" sizes="(max-width:700px) 90vw, 300px" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy" decoding="async">`;
+}
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 
-function page({ title, desc, body, active = '', extraHead = '' }) {
+function page({ title, desc, body, active = '', extraHead = '', path = '' }) {
   const s = settings();
   return `<!doctype html>
 <html lang="ar" dir="rtl"><head>
@@ -20,15 +27,17 @@ function page({ title, desc, body, active = '', extraHead = '' }) {
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:type" content="website"><meta property="og:image" content="/img/hero-2.jpg">
+<meta property="og:url" content="${esc(path || '/site')}"><link rel="canonical" href="${esc(path || '/site')}">
 <meta name="theme-color" content="#0f172a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">${extraHead}
 </head><body>
+<a class="skip" href="#main">تخطَّ للقائمة الرئيسية</a>
 <header class="site-head">
   <a class="logo" href="/site"><span>🍽️</span> ${esc(s.name || 'سفرة')}</a>
-  <nav class="site-nav">
+  <nav class="site-nav" aria-label="القائمة الرئيسية">
     <a href="/site" class="${active === 'home' ? 'on' : ''}">الرئيسية</a>
     <a href="/menu" class="${active === 'menu' ? 'on' : ''}">القائمة</a>
     <a href="/order" class="${active === 'order' ? 'on' : ''}">اطلب أونلاين</a>
@@ -36,7 +45,7 @@ function page({ title, desc, body, active = '', extraHead = '' }) {
     <a class="cta" href="/">دخول النظام</a>
   </nav>
 </header>
-<main>${body}</main>
+<main id="main" tabindex="-1">${body}</main>
 <footer class="site-foot">
   <div><b>${esc(s.name || 'سفرة')}</b> — ${esc(s.tagline || 'مطبخ مصري بيتي')}</div>
   <div class="muted">بيانات تجريبية للعرض · الصور بتراخيص حرة موثّقة في <a href="/credits">صفحة المصادر</a></div>
@@ -48,9 +57,8 @@ function page({ title, desc, body, active = '', extraHead = '' }) {
 const itemsQ = `SELECT i.*, c.name cat_name, c.icon cat_icon, c.name_en cat_en FROM items i JOIN categories c ON c.id=i.cat_id WHERE i.active=1`;
 
 function card(it) {
-  const img = pic(it.image);
   return `<a class="dish-card" href="/dish/${it.id}">
-    ${img ? `<img src="${esc(img)}" alt="${esc(it.name)}" loading="lazy" width="480" height="360">` : `<div class="noimg">${esc(it.image || '🍽️')}</div>`}
+    ${img(it.image, it.name)}
     <div class="dish-body"><h3>${esc(it.name)}</h3><p class="muted">${esc(it.desc || it.name_en || '')}</p>
     <div class="price">${fmt(it.price)} ${esc(settings().currency || 'ج.م')}</div></div></a>`;
 }
@@ -147,7 +155,7 @@ q.addEventListener('input', () => {
   document.getElementById('none').hidden = shown > 0;
 });
 </script>`;
-  res.send(page({ title: `القائمة — ${s.name || 'سفرة'}`, desc: 'قائمة سفرة كاملة بالصور والأسعار', active: 'menu', body, extraHead: `<script type="application/ld+json">${menuLd}</script>` }));
+  res.send(page({ title: `القائمة — ${s.name || 'سفرة'}`, desc: 'قائمة سفرة كاملة بالصور والأسعار', active: 'menu', path: '/menu', body, extraHead: `<script type="application/ld+json">${menuLd}</script>` }));
 });
 
 // ---------- صفحة الطبق ----------
@@ -162,7 +170,7 @@ r.get('/dish/:id', (req, res) => {
   const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'MenuItem', name: it.name,
     description: it.desc || '', image: it.image, offers: { '@type': 'Offer', price: it.price, priceCurrency: 'EGP' } });
   res.send(page({
-    title: `${it.name} — ${s.name || 'سفرة'}`, desc: it.desc || it.name, active: 'menu',
+    title: `${it.name} — ${s.name || 'سفرة'}`, desc: it.desc || it.name, active: 'menu', path: '/dish/' + it.id,
     extraHead: `<script type="application/ld+json">${ld}</script>`,
     body: `<div class="wrap">
   <nav class="crumbs"><a href="/site">الرئيسية</a> › <a href="/menu">القائمة</a> › <span>${esc(it.name)}</span></nav>
@@ -206,8 +214,29 @@ r.get('/credits', (req, res) => {
       <td><a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.source)}</a></td></tr>`).join('')}</tbody>
   </table></div>
 </div>`;
-  res.send(page({ title: 'مصادر الصور — سفرة', desc: 'تراخيص ومصادر كل صور سفرة', active: 'credits', body }));
+  res.send(page({ title: 'مصادر الصور — سفرة', desc: 'تراخيص ومصادر كل صور سفرة', active: 'credits', path: '/credits', body }));
 });
+
+// ---------- منيو للطباعة ----------
+r.get('/menu/print', (req, res) => {
+  const cats = db.prepare('SELECT * FROM categories ORDER BY sort, id').all();
+  const items = db.prepare(`${itemsQ} ORDER BY i.cat_id, i.id`).all();
+  const s = settings();
+  res.send(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>منيو ${esc(s.name || 'سفرة')} — للطباعة</title>
+<link rel="stylesheet" href="/site.css"><style>body{background:#fff}.print-wrap{max-width:820px;margin:20px auto;padding:0 16px}
+h1{text-align:center}.cat-h{margin:18px 0 6px;border-bottom:2px solid #b45309;padding-bottom:4px}
+.p-row{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dotted #ddd;font-size:14px}
+.p-note{text-align:center;color:#78716c;font-size:12px;margin-top:16px}</style></head><body>
+<div class="print-wrap"><h1>${esc(s.name || 'سفرة')}</h1>
+<p class="p-note">${esc(s.tagline || '')} · ${esc(s.phone || '')} · منيو للطباعة</p>
+${cats.map((c) => `<div class="cat-h">${esc(c.icon)} ${esc(c.name)}</div>${items.filter((i) => i.cat_id === c.id)
+    .map((i) => `<div class="p-row"><span>${esc(i.name)}</span><span>${fmt(i.price)} ${esc(s.currency || 'ج.م')}</span></div>`).join('')}`).join('')}
+<p class="p-note">الصور والأسعار على /menu — كل الحقوق محفوظة لأصحاب الصور حسب التراخيص في /credits</p></div></body></html>`);
+});
+
+// ---------- صفحة غير موجودة ----------
+r.get('/404', (req, res) => res.status(404).send(page({ title: 'الصفحة غير موجودة', desc: '', body:
+  '<div class="wrap narrow"><h1>مفيش صفحة بالعنوان ده</h1><p class="muted">يمكن الرابط قديم أو فيه غلطة.</p><p><a class="btn primary" href="/site">الرئيسية</a> <a class="btn ghost" href="/menu">القائمة</a></p></div>' })));
 
 // ---------- robots و sitemap ----------
 r.get('/robots.txt', (req, res) => {
