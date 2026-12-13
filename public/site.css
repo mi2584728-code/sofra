@@ -104,3 +104,7 @@ td img{border-radius:8px;object-fit:cover}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto}}
 @media print{.site-head,.site-nav,.hero-actions,.site-foot{display:none}body{background:#fff}.dish-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* رابط التخطي: مخفي لحد ما ياخد فوكس */
+.skip{position:absolute;inset-inline-start:-9999px;top:8px;background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;z-index:50}
+.skip:focus{inset-inline-start:8px}
