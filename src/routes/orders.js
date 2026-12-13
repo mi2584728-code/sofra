@@ -325,7 +325,7 @@ r.get('/orders/:id/receipt', guard(), (req, res) => {
   .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
   @media print{.btn{display:none}body{width:72mm}}
   </style></head><body>
-  <h1>${s.logo || ''} ${s.name || ''}</h1>
+  <h1>${s.name || ''}</h1>
   <div class="c sm">${s.address || ''}${s.phone ? '<br>ت ' + s.phone : ''}${s.vat_no ? '<br>الرقم الضريبي ' + s.vat_no : ''}</div>
   ${line}
   <div class="no">${o.no}</div>
