@@ -45,6 +45,8 @@ app.use('/api', require('./src/routes/growth'));
 app.use('/api', require('./src/routes/ops'));
 app.use('/api', require('./src/routes/insight'));
 app.use('/api', require('./src/routes/platform'));
+app.use('/api', require('./src/routes/extras'));
+app.use(require('./src/routes/extras'));
 
 // الموقع العام والطلب أونلاين (بدون تسجيل دخول)
 app.use(require('./src/site'));
