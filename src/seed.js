@@ -176,13 +176,13 @@ const RECIPES = rows(`
 16|4|0.05`);
 const STAFF = rows(`
 محمد إبراهيم|admin|admin123|owner|
-سارة كاشير|cashier|1234|cashier|
-أحمد ويتر|waiter|1234|waiter|
-منى ويتر|waiter2|1234|waiter|
-شيف حسن|kitchen|1234|kitchen|
-شيف كريم|kitchen2|1234|kitchen|
-خالد مخزن|store|1234|store|
-هدى مديرة|manager|1234|manager|`);
+سارة محمود|cashier|1234|cashier|
+أحمد فتحي|waiter|1234|waiter|
+منى سعيد|waiter2|1234|waiter|
+حسن عبد الله|kitchen|1234|kitchen|
+كريم مصطفى|kitchen2|1234|kitchen|
+خالد سمير|store|1234|store|
+هدى فؤاد|manager|1234|manager|`);
 const GROUPS = rows(`
 الحجم|1|1|1
 إضافات|0|4|0
