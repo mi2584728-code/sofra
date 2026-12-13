@@ -1,7 +1,7 @@
 // الطلبات ونقطة البيع وشاشة المطبخ والتوصيل والفواتير
 const express = require('express');
 const { db, now, money } = require('../db');
-const { audit, nextNo, recalc, deductStock, settings } = require('../util');
+const { audit, nextNo, recalc, deductStock, settings, arNum } = require('../util');
 const { guard } = require('../mw');
 
 const r = express.Router();
@@ -269,9 +269,9 @@ r.get('/kitchen/:orderId/ticket', guard(), (req, res) => {
   <div class="c">${o.type === 'dine_in' ? 'صالة' + (o.table_name ? ' · ' + o.table_name : '') : (o.type === 'delivery' ? 'توصيل' : 'تيك أواي')}</div>
   <div class="c sm">${new Date(o.created).toLocaleTimeString('ar-EG')}</div>
   <div class="hr"></div>
-  <table>${items.map((i) => `<tr><td class="q">${i.qty}×</td><td><b>${i.name}</b>${i.mods && i.mods.length ? '<div class="sm">+ ' + i.mods.map((m) => m.name).join(' · ') + '</div>' : ''}</td></tr>`).join('')}</table>
+  <table>${items.map((i) => `<tr><td class="q">${arNum(i.qty, 0)}×</td><td><b>${i.name}</b>${i.mods && i.mods.length ? '<div class="sm">+ ' + i.mods.map((m) => m.name).join(' · ') + '</div>' : ''}</td></tr>`).join('')}</table>
   <div class="hr"></div>
-  <div class="c sm">${items.length} صنف · تذكرة مطبخ</div>
+  <div class="c sm">${arNum(items.length, 0)} صنف · تذكرة مطبخ</div>
   <button class="btn" onclick="window.print()">طباعة</button>
   <script>if(location.search.includes('print'))window.print()</script></body></html>`);
 });
@@ -322,13 +322,6 @@ r.get('/stats/today', guard(), (req, res) => {
 });
 
 // ---------- الفاتورة والإيصال ----------
-const AR_D = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-// كل رقم في المستند المطبوع بيعدي من هنا: عربي-هندي بفاصلة عشرية عربية
-function arNum(v, dec = 2) {
-  const n = Number(v || 0);
-  const txt = dec === 0 ? String(Math.round(n)) : n.toFixed(dec);
-  return txt.replace(/\d/g, (d) => AR_D[Number(d)]).replace('.', '٫');
-}
 function totalsRows(o, s) {
   return `<tr><td>الإجمالي قبل الخصم</td><td>${arNum(o.subtotal)}</td></tr>
   ${o.discount_amount ? `<tr><td>الخصم</td><td>-${arNum(o.discount_amount)}</td></tr>` : ''}
