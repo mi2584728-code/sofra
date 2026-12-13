@@ -125,7 +125,7 @@ r.get('/shifts/:id/report', guard('shifts'), (req, res) => {
   table{width:100%;border-collapse:collapse}td{padding:1.5px 0}.b td{font-weight:800;border-top:1px solid #000;padding-top:4px}
   .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
   @media print{.btn{display:none}}</style></head><body>
-  <h1>${st.logo || ''} ${st.name || ''}</h1>
+  <h1>${st.name || ''}</h1>
   <div class="c sm">تقرير تقفيل وردية</div><div class="hr"></div>
   <div class="row"><span>الوردية</span><span>#${s.id}</span></div>
   <div class="row"><span>الموظف</span><span>${s.staff || '—'}</span></div>
