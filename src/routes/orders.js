@@ -307,7 +307,7 @@ r.post('/deliveries/:id/status', guard('delivery'), (req, res) => {
   res.json({ ok: true });
 });
 
-r.get('/stats/today', guard(), (req, res) => {
+r.get('/stats/today', guard('orders'), (req, res) => {
   const day = new Date().toISOString().slice(0, 10);
   const sales = one("SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE status='closed' AND created LIKE ?", day + '%');
   const open = one("SELECT COUNT(*) n FROM orders WHERE status IN ('open','preparing','ready','paid')");
