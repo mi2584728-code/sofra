@@ -31,9 +31,9 @@
   const el = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.firstElementChild; };
   const bars = (rows, label, val) => {
     const max = Math.max(1, ...rows.map((r) => Number(r[val] || 0)));
-    return `<div class="bars">${rows.map((r) => `<div class="bar-row"><span class="bar-label">${label(r)}</span>
-      <span class="bar" style="width:${Math.max(2, Math.round(Number(r[val] || 0) / max * 100))}%"></span>
-      <b class="bar-val">${fmt(r[val])}</b></div>`).join('')}</div>`;
+    return `<div class="r2-bars">${rows.map((r) => `<div class="r2-bar-row"><span>${label(r)}</span>
+      <span class="r2-bar" style="width:${Math.max(2, Math.round(Number(r[val] || 0) / max * 100))}%"></span>
+      <b class="r2-bar-val">${fmt(r[val])}</b></div>`).join('')}</div>`;
   };
   const stat = (k, v, hint = '') => `<div class="card stat"><div class="muted">${k}</div><div class="stat-num">${v}</div>${hint ? `<div class="muted small">${hint}</div>` : ''}</div>`;
 
