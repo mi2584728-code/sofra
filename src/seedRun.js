@@ -32,9 +32,9 @@ function seedBase() {
     const insT = db.prepare('INSERT INTO tables (name,zone,seats,status,x,y,shape) VALUES (?,?,?,?,?,?,?)');
     for (let i = 1; i <= 12; i++) insT.run('ط' + i, 'الصالة الرئيسية', i <= 6 ? 4 : 2, 'free', ((i - 1) % 4) * 130 + 40, Math.floor((i - 1) / 4) * 120 + 40, 'square');
     for (let i = 1; i <= 5; i++) insT.run('تر' + i, 'التراس', 4, 'free', ((i - 1) % 3) * 130 + 40, Math.floor((i - 1) / 3) * 120 + 40, 'round');
-    insT.run('VIP1', 'غرفة VIP', 8, 'free', 40, 40, 'round');
-    insT.run('VIP2', 'غرفة VIP', 10, 'free', 180, 40, 'round');
-    insT.run('VIP3', 'غرفة VIP', 6, 'free', 320, 40, 'square');
+    insT.run('ر١', 'كبار الزوار', 8, 'free', 40, 40, 'round');
+    insT.run('ر٢', 'كبار الزوار', 10, 'free', 180, 40, 'round');
+    insT.run('ر٣', 'كبار الزوار', 6, 'free', 320, 40, 'square');
     const insZ = db.prepare('INSERT INTO zones (name,fee,min_order,eta) VALUES (?,?,?,?)');
     S.ZONES.forEach((z) => insZ.run(z[0], Number(z[1]), Number(z[2]), Number(z[3])));
     const insCoupon = db.prepare('INSERT INTO coupons (code,kind,value,min_subtotal,expires,max_uses,active,note) VALUES (?,?,?,?,?,?,1,?)');
