@@ -60,7 +60,7 @@ function badge(status) {
     free: ['فارغة', 'ok'], busy: ['مشغولة', 'bad'], reserved: ['محجوزة', 'warn'], cleaning: ['تنظيف', 'info'],
     pending: ['معلّق', 'warn'], received: ['مستلم', 'ok'], cancelled: ['ملغي', 'bad'], booked: ['محجوز', 'info'],
     seated: ['جالس', 'ok'], no_show: ['لم يحضر', 'bad'], assigned: ['موزّع', 'info'], on_way: ['في الطريق', 'warn'],
-    delivered: ['تم التسليم', 'ok'], dine_in: ['صالة', 'info'], takeaway: ['تيك أواي', 'warn'], delivery: ['توصيل', 'ok'],
+    delivered: ['تم التسليم', 'ok'], dine_in: ['صالة', ''], takeaway: ['تيك أواي', ''], delivery: ['توصيل', ''],
     cash: ['نقدي', 'ok'], card: ['بطاقة', 'info'], wallet: ['محفظة', 'warn'], refund: ['استرجاع', 'bad'] };
   const [label, cls] = map[status] || [status || '—', ''];
   return `<span class="tag ${cls}">${label}</span>`;
