@@ -123,6 +123,13 @@ function seedHistory() {
   });
   tx();
   db.prepare('INSERT INTO shifts (user_id,opened_at,opening) VALUES (?,?,?)').run(cashier, iso(Date.now() - 3 * 3600e3), 500);
+  // طابعات افتراضية
+  if (!db.prepare('SELECT COUNT(*) c FROM printers').get().c) {
+    const insP = db.prepare('INSERT INTO printers (name,kind,station,active,created) VALUES (?,?,?,?,?)');
+    insP.run('طابعة الكاشير', 'receipt', 'الكاشير', 1, iso(Date.now()));
+    insP.run('طابعة المطبخ', 'kitchen', 'الساخن', 1, iso(Date.now()));
+    insP.run('طابعة البار', 'bar', 'البار', 1, iso(Date.now()));
+  }
   db.prepare('INSERT INTO expenses (title,amount,category,day,user_id,note,shift_id) VALUES (?,?,?,?,?,?,?)').run('بقشيش عمال النظافة', 60, 'تشغيل', day(0), cashier, '', db.prepare('SELECT id FROM shifts ORDER BY id LIMIT 1').get().id);
   db.prepare('INSERT INTO waste (ingredient_id,qty,reason,user_id,created) VALUES (?,?,?,?,?)').run(4, 1.5, 'تلف', 1, iso(Date.now() - 864e5));
   seedPurchases();
