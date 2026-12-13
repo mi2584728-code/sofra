@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS announcements (id INTEGER PRIMARY KEY, title TEXT, bo
 CREATE TABLE IF NOT EXISTS stock_counts (id INTEGER PRIMARY KEY, day TEXT, user_id INTEGER, status TEXT DEFAULT 'open', note TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS stock_count_lines (id INTEGER PRIMARY KEY, count_id INTEGER, ingredient_id INTEGER, expected REAL, counted REAL, diff REAL);
 CREATE TABLE IF NOT EXISTS referrals (id INTEGER PRIMARY KEY, customer_id INTEGER, code TEXT UNIQUE, invited_phone TEXT, status TEXT DEFAULT 'sent', created TEXT, reward_points INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS waitlist (id INTEGER PRIMARY KEY, name TEXT, phone TEXT, guests INTEGER, status TEXT DEFAULT 'waiting', note TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS printers (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, station TEXT, active INTEGER DEFAULT 1);
 `;
 db.exec(SCHEMA);
