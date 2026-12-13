@@ -298,7 +298,7 @@ function totalsRows(o, s) {
   <tr class="grand"><td>الإجمالي</td><td>${o.total.toFixed(2)} ${s.currency}</td></tr>`;
 }
 
-r.get('/orders/:id/receipt', (req, res) => {
+r.get('/orders/:id/receipt', guard(), (req, res) => {
   const o = orderFull(req.params.id);
   if (!o) return res.status(404).send('الطلب غير موجود');
   const s = settings();
@@ -347,7 +347,7 @@ r.get('/orders/:id/receipt', (req, res) => {
   <script>if(location.search.includes('print'))window.print()</script></body></html>`);
 });
 
-r.get('/orders/:id/invoice', (req, res) => {
+r.get('/orders/:id/invoice', guard(), (req, res) => {
   const o = orderFull(req.params.id);
   if (!o) return res.status(404).send('الطلب غير موجود');
   const s = settings();
