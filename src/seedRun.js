@@ -17,7 +17,7 @@ function seedBase() {
     S.ITEMS.forEach((r) => {
       const cat = Number(r[0]);
       const station = [1, 2, 6].includes(cat) ? 'cold' : ([5, 7, 8].includes(cat) ? 'bar' : 'hot');
-      insItem.run(cat, r[1], r[2], Number(r[3]), Number(r[4]), photos.path(r[2]) || r[5], station, Number(r[6]), '', r[1] + ' — طازج يوميًا');
+      insItem.run(cat, r[1], r[2], Number(r[3]), Number(r[4]), photos.path(r[2]) || r[5], station, Number(r[6]), '', S.DESCS[r[1]] || r[1]);
     });
     const insG = db.prepare('INSERT INTO mod_groups (name,min_pick,max_pick,required) VALUES (?,?,?,?)');
     S.GROUPS.forEach((g) => insG.run(g[0], Number(g[1]), Number(g[2]), Number(g[3])));
