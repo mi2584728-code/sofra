@@ -302,7 +302,7 @@ r.get('/cash/zreport', guard('cash'), (req, res) => {
   const netV = money(totals.total - expenses - wasteCost);
   if (req.query.print) {
     const AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-    const n = (v, dec = 2) => Number(v || 0).toFixed(dec).replace(/\d/g, (d) => AR[Number(d)]).replace('.', '٫');
+    const n = (v, dec = 2) => Number(v || 0).toFixed(dec).replace(/\d/g, (d) => AR[Number(d)]);
     const tp = { dine_in: 'صالة', takeaway: 'تيك أواي', delivery: 'توصيل' };
     const nm = { cash: 'نقدي', card: 'بطاقة', wallet: 'محفظة' };
     return res.type('html').send(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
