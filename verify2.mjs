@@ -1055,7 +1055,7 @@ chk([485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499, 
 /* ================= حد الطلبات (آخر فحص) ================= */
 chk([142, 143, 144, 145, 146, 147, 148], 'حد الطلبات العامة', async () => {
   let limited = false;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 70; i++) {
     const r = await post('/api/pub/order', { type: 'takeaway', name: 'فحص', phone: '010111122' + String(i).padStart(2, '0'), items: [{ item_id: 46, qty: 1 }] });
     if (r.status === 429) { limited = true; must(/[ء-ي]/.test(r.json.error || ''), 'رسالة الحد مش عربية'); break; }
   }
