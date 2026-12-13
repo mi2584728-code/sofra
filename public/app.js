@@ -660,7 +660,7 @@ async function orderModal(id) {
 
 
 /* ---------- شاشة مطبخ تفضل صاحية: Wake Lock + تحديث تلقائي + تنبيه صوتي ---------- */
-const KDS = { timer: null, lock: null, seen: new Set() };
+const KDS = { timer: null, lock: null, seen: new Set(), lastTicket: null, lastOk: null };
 function kdsBeep() {
   try {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
@@ -685,6 +685,21 @@ function kdsStop() {
   if (KDS.timer) { clearInterval(KDS.timer); KDS.timer = null; }
   if (KDS.lock) { try { KDS.lock.release(); } catch (e) {} KDS.lock = null; }
 }
+function kdsStatus(kind, msg) {
+  const el = document.getElementById('k-status');
+  if (!el) return;
+  const t = new Date().toLocaleTimeString('ar-EG');
+  if (kind === 'bad') {
+    el.innerHTML = '<b style="color:#b91c1c">الاتصال بالسيرفر اتقطع — التذاكر مش بتوصل.</b> آخر محاولة ' + t + (msg ? ' · ' + msg : '') + ' · هنجرب تاني كل ٢٠ ثانية.';
+    el.style.background = '#fee2e2'; el.style.padding = '6px 8px'; el.style.borderRadius = '8px';
+  } else {
+    KDS.lastOk = Date.now();
+    const since = KDS.lastTicket ? Math.round((Date.now() - KDS.lastTicket) / 60000) : null;
+    el.textContent = 'متصل · آخر تحديث ' + t + (since !== null ? ' · آخر تذكرة جديدة قبل ' + since + ' دقيقة' : '');
+    el.style.background = ''; el.style.padding = ''; el.style.borderRadius = '';
+  }
+}
+
 async function kdsStart(tickets) {
   kdsStop();
   const ids = tickets.map((t) => t.id);
@@ -697,6 +712,7 @@ async function kdsStart(tickets) {
   const on = await kdsLock();
   const pill = document.getElementById('k-lock');
   if (pill) { pill.textContent = on ? 'الشاشة مش هتنام ✅' : 'الشاشة ممكن تنام — دوس لتثبيتها'; pill.dataset.on = on ? '1' : '0'; }
+  kdsStatus('ok');
   KDS.timer = setInterval(async () => {
     if (document.hidden || S.view !== 'kitchen') return;
     try {
@@ -704,9 +720,10 @@ async function kdsStart(tickets) {
       const now = out.tickets.map((t) => t.id);
       const fresh = now.filter((id) => !KDS.seen.has(id));
       now.forEach((id) => KDS.seen.add(id));
-      if (fresh.length) { kdsBeep(); toast('تذكرة جديدة في المطبخ', 'ok'); }
+      if (fresh.length) { kdsBeep(); toast('تذكرة جديدة في المطبخ', 'ok'); KDS.lastTicket = Date.now(); }
+      kdsStatus('ok');
       if (S.view === 'kitchen') VIEWS.kitchen();
-    } catch (e) {}
+    } catch (e) { kdsStatus('bad', e.message); }
   }, 20000);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.view === 'kitchen') kdsLock(); });
@@ -720,6 +737,7 @@ VIEWS.kitchen = async function () {
       <button class="btn sm" id="k-lock" data-on="0">الشاشة مش هتنام</button>
       <button class="btn sm" id="k-refresh">تحديث</button></div></div>
     <p class="muted small">الشاشة بتتحدث لوحدها كل ٢٠ ثانية وبترن لما تيجي تذكرة جديدة. سيبها مفتوحة على تابلت المطبخ.</p>
+    <div id="k-status" class="muted small">جارٍ التحديث…</div>
     <div class="kds" id="kds">${out.tickets.map((t) => `<div class="ticket ${t.mins > 20 ? 'late' : ''}">
       <header><span>${t.no}</span><span>${t.table_name || t.type} · ${t.mins} د</span></header>
       ${t.items.map((i) => `<div class="t-line ${i.status === 'ready' ? 'done' : ''}">
@@ -1180,11 +1198,14 @@ VIEWS.settings = async function () {
         </div>
         <p class="muted small" style="margin-top:8px">الاستيراد بيستبدل البيانات الحالية باللي في الملف. نزّل نسخة قبل أي تحديث للنظام.</p>
         <h3 style="margin-top:14px">الطابعات (٨٠mm)</h3>
-        <p class="muted small">الإيصال وتذكرة المطبخ متظبطين على ورق ٨٠mm. من إعدادات الطباعة في المتصفح اختار طابعة الكاشير كافتراضي، وطابعة المطبخ كافتراضي على جهاز المطبخ.</p>
+        <p class="muted small">الإيصال وتذكرة المطبخ متظبطين على ورق ٨٠mm. سجّل طابعات المطعم هنا، واختار «طابعتي على الجهاز ده» من كل جهاز (كاشير / مطبخ) عشان تعرف طابعتها.</p>
+        <div id="printers-box" class="muted">جارٍ التحميل…</div>
         <div class="row" style="margin-top:8px">
+          <button class="btn sm" id="printer-add">+ طابعة</button>
           <button class="btn" id="print-receipt-test">اختبار طباعة إيصال</button>
           <button class="btn" id="print-ticket-test">اختبار طباعة تذكرة مطبخ</button>
         </div>
+        <p class="muted small" id="my-printer"></p>
         <h3 style="margin-top:14px">سجل التغييرات</h3>
         <div id="audit-box" class="muted">جارٍ التحميل…</div>
       </div>
@@ -1217,6 +1238,37 @@ VIEWS.settings = async function () {
     e.target.value = '';
   };
   $('#print-test').onclick = () => window.open('/api/orders/1/receipt?print=1', '_blank');
+  // قائمة الطابعات من الداتا
+  const KIND = { receipt: 'إيصال', kitchen: 'مطبخ', bar: 'بار' };
+  const myId = () => Number(localStorage.getItem('sofra.myPrinter') || 0);
+  async function drawPrinters() {
+    const out = await api('/printers');
+    const mine = myId();
+    $('#printers-box').innerHTML = table(['الطابعة', 'النوع', 'المحطة', 'الحالة', ''],
+      out.printers.map((p) => [p.name, KIND[p.kind] || p.kind, p.station || '—', p.active ? badge('ready') : badge('void'),
+        `<button class="btn sm" data-mine="${p.id}">${p.id === mine ? 'طابعتي ✓' : 'طابعتي'}</button>
+         <button class="btn sm danger" data-delp="${p.id}">حذف</button>`])) || '<p class="muted">مفيش طابعات مسجلة</p>';
+    const cur = out.printers.find((p) => p.id === mine);
+    $('#my-printer').textContent = cur ? 'الطابعة المختارة على الجهاز ده: ' + cur.name : 'مفيش طابعة مختارة على الجهاز ده';
+    $$('[data-mine]').forEach((b) => b.onclick = () => { localStorage.setItem('sofra.myPrinter', b.dataset.mine); drawPrinters(); });
+    $$('[data-delp]').forEach((b) => b.onclick = async () => {
+      if (!confirm('حذف الطابعة؟')) return;
+      await api('/printers/' + b.dataset.delp, { method: 'DELETE' }); toast('اتحذفت', 'ok'); drawPrinters();
+    });
+  }
+  drawPrinters();
+  $('#printer-add').onclick = () => modal('طابعة جديدة', `
+    <label>الاسم<input id="pr-name" placeholder="طابعة الكاشير"></label>
+    <label>النوع<select id="pr-kind"><option value="receipt">إيصال</option><option value="kitchen">مطبخ</option><option value="bar">بار</option></select></label>
+    <label>المحطة<input id="pr-station" placeholder="الكاشير / الساخن / البار"></label>
+    <button class="btn primary wide" id="pr-save">حفظ</button>`, () => {
+    $('#pr-save').onclick = async () => {
+      try {
+        await api('/printers', { method: 'POST', body: { name: $('#pr-name').value, kind: $('#pr-kind').value, station: $('#pr-station').value } });
+        closeModal(); toast('اتضافت', 'ok'); drawPrinters();
+      } catch (e) { toast(e.message, 'bad'); }
+    };
+  });
   if ($('#print-receipt-test')) $('#print-receipt-test').onclick = () => window.open('/api/orders/1/receipt?print=1', '_blank');
   if ($('#print-ticket-test')) $('#print-ticket-test').onclick = async () => {
     const o = await api('/orders?status=open&limit=1');
