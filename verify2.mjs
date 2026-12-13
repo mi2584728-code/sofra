@@ -915,7 +915,7 @@ chk([384, 385, 386, 387, 388, 389, 390, 391, 392, 393, 394, 395, 396], 'أصول
   must(man.theme_color, 'مفيش theme-color');
   const html = (await get('/')).text;
   const scripts = html.match(/<script[^>]+src="([^"]+)"/g) || [];
-  must(scripts.every((s) => s.includes('"/app.js"') || s.includes('"/round2.js"')), 'فيه سكريبت خارجي');
+  must(scripts.every((s) => /src="\/(app|round2)\.js/.test(s)), 'فيه سكريبت خارجي');
   must(!html.includes('cdn.jsdelivr') && !html.includes('unpkg.com'), 'فيه CDN خارجي');
 });
 
