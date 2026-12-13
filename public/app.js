@@ -1025,7 +1025,7 @@ VIEWS.cash = async function () {
       <div class="card stat"><span class="label">مبيعات اليوم</span><span class="value ok">${money(cash.sales.v)}</span></div>
       <div class="card stat"><span class="label">نقدي بالدرج</span><span class="value">${money(cash.cash_sales)}</span></div>
       <div class="card stat"><span class="label">مصروفات</span><span class="value bad">${money(cash.expenses)}</span></div>
-      <div class="card stat"><span class="label">المتوقع في الدرج</span><span class="value">${money(cash.expected)}</span></div>
+      <div class="card stat"><span class="label">المتوقع في الدرج</span><span class="value">${cash.expected === null ? '—' : money(cash.expected)}</span></div>
     </div>
     <div class="grid k2" style="margin-top:14px">
       <div class="card">
@@ -1052,7 +1052,12 @@ VIEWS.cash = async function () {
     const ans = await askModal('فتح وردية', [{ id: 'v', label: 'عهدة بداية الوردية', type: 'number', value: 500 }]);
     if (!ans) return;
     const v = ans.v;
-    try { await api('/shifts/open', { method: 'POST', body: { opening: Number(v) } }); toast('تم فتح الوردية', 'ok'); route(); } catch (e) { toast(e.message, 'bad'); }
+    try {
+      await api('/shifts/open', { method: 'POST', body: { opening: Number(v) } });
+      const sh = await api('/shifts/current');
+      $('#shift-pill').textContent = sh.shift ? 'وردية مفتوحة · ' + sh.shift.staff : 'لا وردية مفتوحة';
+      toast('تم فتح الوردية', 'ok'); route();
+    } catch (e) { toast(e.message, 'bad'); }
   };
   if ($('#c-close')) $('#c-close').onclick = async () => {
     // المتوقع بيتحسب من ملخص الوردية نفسها (نفس اللي التقفيل بيستخدمه) مش من إجمالي اليوم
@@ -1067,6 +1072,7 @@ VIEWS.cash = async function () {
       try {
         const out = await api('/shifts/' + cash.shift.id + '/close', { method: 'POST', body: { counted: Number($('#cl-counted').value), note: $('#cl-note').value } });
         toast('تم التقفيل. الفرق ' + money(out.diff), out.diff === 0 ? 'ok' : 'bad'); closeModal();
+        $('#shift-pill').textContent = 'لا وردية مفتوحة';
         window.open('/api/shifts/' + cash.shift.id + '/report?print=1', '_blank'); route();
       } catch (e) { toast(e.message, 'bad'); }
     };
