@@ -2,7 +2,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { db, hash, now } = require('../db');
-const { audit, settings } = require('../util');
+const { audit, settings, arNum } = require('../util');
 const { user, guard } = require('../mw');
 
 const r = express.Router();
@@ -138,16 +138,16 @@ r.get('/shifts/:id/report', guard('shifts'), (req, res) => {
   @media print{.btn{display:none}}</style></head><body>
   <h1>${printClean(st.name)}</h1>
   <div class="c sm">تقرير تقفيل وردية</div><div class="hr"></div>
-  <div class="row"><span>الوردية</span><span>#${s.id}</span></div>
+  <div class="row"><span>الوردية</span><span>#${arNum(s.id, 0)}</span></div>
   <div class="row"><span>الموظف</span><span>${s.staff || '—'}</span></div>
   <div class="row"><span>الفتح</span><span>${new Date(s.opened_at).toLocaleString('ar-EG')}</span></div>
   <div class="row"><span>الإغلاق</span><span>${s.closed_at ? new Date(s.closed_at).toLocaleString('ar-EG') : 'مفتوحة'}</span></div>
   <div class="hr"></div>
-  <div class="row"><span>عدد الطلبات</span><span>${sales.n}</span></div>
-  <div class="row"><span>إجمالي المبيعات</span><span>${Number(sales.v).toFixed(2)}</span></div>
-  ${pay.map((x) => `<div class="row"><span>${nm[x.method] || x.method} (${x.n})</span><span>${Number(x.total).toFixed(2)}</span></div>`).join('')}
+  <div class="row"><span>عدد الطلبات</span><span>${arNum(sales.n, 0)}</span></div>
+  <div class="row"><span>إجمالي المبيعات</span><span>${arNum(sales.v)}</span></div>
+  ${pay.map((x) => `<div class="row"><span>${nm[x.method] || x.method} (${arNum(x.n, 0)})</span><span>${arNum(x.total)}</span></div>`).join('')}
   <div class="hr"></div>
-  <div class="row"><span>عهدة البداية</span><span>${Number(s.opening).toFixed(2)}</span></div>
+  <div class="row"><span>عهدة البداية</span><span>${arNum(s.opening)}</span></div>
   <div class="row"><span>مصروفات</span><span>-${Number(expenses).toFixed(2)}</span></div>
   <div class="row b"><span>المتوقع في الدرج</span><span>${expected.toFixed(2)}</span></div>
   ${s.counted !== null ? `<div class="row"><span>المعدود فعليًا</span><span>${Number(s.counted).toFixed(2)}</span></div>
