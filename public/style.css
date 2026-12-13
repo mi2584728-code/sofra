@@ -258,3 +258,6 @@ html[data-theme="dark"] .table-tile.cleaning{background:#0b1a2e}
 
 /* الموبايل: القائمة الجانبية بتتحرك برة الشاشة، فمنمنع أي تمرير أفقي */
 @media (max-width: 900px) { html, body { overflow-x: hidden; } }
+
+/* كل الأزرار 44px على الموبايل (معيار اللمس) */
+@media (max-width: 900px) { .btn, .btn.sm, button.btn { min-height: 44px; } }
