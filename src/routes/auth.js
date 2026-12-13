@@ -6,6 +6,9 @@ const { audit, settings } = require('../util');
 const { user, guard } = require('../mw');
 
 const r = express.Router();
+const printClean = (x) => String(x == null ? '' : x)
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{27BF}\u{FE0F}\u{2B00}-\u{2BFF}]/gu, '')
+  .replace(/\s{2,}/g, ' ').trim();
 
 // محاولات الدخول الفاشلة: متخزنة في قاعدة البيانات عشان تشتغل عبر كل النسخ
 r.post('/login', (req, res) => {
@@ -125,7 +128,7 @@ r.get('/shifts/:id/report', guard('shifts'), (req, res) => {
   table{width:100%;border-collapse:collapse}td{padding:1.5px 0}.b td{font-weight:800;border-top:1px solid #000;padding-top:4px}
   .btn{display:block;margin:6px auto 0;padding:8px 14px;font:inherit;border:0;border-radius:6px;background:#b45309;color:#fff}
   @media print{.btn{display:none}}</style></head><body>
-  <h1>${st.name || ''}</h1>
+  <h1>${printClean(st.name)}</h1>
   <div class="c sm">تقرير تقفيل وردية</div><div class="hr"></div>
   <div class="row"><span>الوردية</span><span>#${s.id}</span></div>
   <div class="row"><span>الموظف</span><span>${s.staff || '—'}</span></div>
