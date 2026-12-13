@@ -5,8 +5,10 @@ const S = { user: null, settings: {}, cart: [], order: null, cat: 0, view: '' };
 // صورة الصنف: ملف حقيقي من /img أو إيموجي
 const pic = (v, cls = '') => (v && String(v).startsWith('/') ? `<img class="${cls}" src="${v}" alt="" loading="lazy">` : `<div class="emoji">${v || '🍽️'}</div>`);
 
-const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
-const money = (n) => Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (S.settings.currency || 'ج.م');
+// الفاصل العشري نقطة لاتينية وفاصل الآلاف فاصلة: الرمز العربي ٫ بيرسم شعرة مش باينة في خطوط كتير
+const arFixSep = (t) => t.replace(/\u066C/g, ',').replace(/\u066B/g, '.');
+const fmt = (n) => arFixSep(Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }));
+const money = (n) => arFixSep(Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + ' ' + (S.settings.currency || 'ج.م');
 // أرقام أي نص (اسم طاولة، عدّاد) بالعربي-هندي — للعرض بس، القيمة الأصلية ما بتتغيرش
 const AR_D = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
 const arText = (t) => String(t == null ? '' : t).replace(/[0-9]/g, (d) => AR_D[Number(d)]);
