@@ -209,14 +209,16 @@ r.delete('/expenses/:id', guard('cash'), (req, res) => {
 r.get('/cash', guard('cash'), (req, res) => {
   const shift = one('SELECT s.*, u.name staff FROM shifts s LEFT JOIN users u ON u.id=s.user_id WHERE s.closed_at IS NULL ORDER BY s.id DESC LIMIT 1');
   const day = new Date().toISOString().slice(0, 10);
+  // لو فيه وردية مفتوحة، كل الأرقام بتتحسب من لحظة فتحها (زي شاشة تقفيل الوردية بالظبط)
+  const from = shift ? shift.opened_at : day + 'T00:00:00.000Z';
   const byMethod = all(`SELECT p.method, ROUND(SUM(p.amount),2) total, COUNT(*) n FROM payments p JOIN orders o ON o.id=p.order_id
-    WHERE o.closed_at LIKE ? GROUP BY p.method`, day + '%');
-  const sales = one("SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE status='closed' AND closed_at LIKE ?", day + '%');
+    WHERE o.closed_at >= ? GROUP BY p.method`, from);
+  const sales = one("SELECT COALESCE(SUM(total),0) v, COUNT(*) n FROM orders WHERE status='closed' AND closed_at >= ?", from);
   const expenses = one('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?', day).v;
   const cash = (byMethod.find((m) => m.method === 'cash') || { total: 0 }).total;
-  const refunds = one("SELECT COALESCE(SUM(-amount),0) v FROM payments WHERE method='refund' AND created LIKE ?", day + '%').v;
+  const refunds = one("SELECT COALESCE(SUM(-amount),0) v FROM payments WHERE method='refund' AND created >= ?", from).v;
   res.json({ shift, day, by_method: byMethod, sales, expenses, cash_sales: cash, refunds,
-    expected: money((shift ? shift.opening : 0) + cash - expenses - refunds) });
+    expected: shift ? money(shift.opening + cash - expenses - refunds) : null });
 });
 
 r.post('/cash/move', guard('cash'), (req, res) => {
