@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS suppliers (id INTEGER PRIMARY KEY, name TEXT, phone T
 CREATE TABLE IF NOT EXISTS purchases (id INTEGER PRIMARY KEY, no TEXT, supplier_id INTEGER, day TEXT, total REAL DEFAULT 0, status TEXT DEFAULT 'pending', note TEXT);
 CREATE TABLE IF NOT EXISTS purchase_items (id INTEGER PRIMARY KEY, purchase_id INTEGER, ingredient_id INTEGER, qty REAL, cost REAL);
 CREATE TABLE IF NOT EXISTS waste (id INTEGER PRIMARY KEY, ingredient_id INTEGER, qty REAL, reason TEXT, user_id INTEGER, created TEXT);
-CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY, title TEXT, amount REAL, category TEXT, day TEXT, user_id INTEGER, note TEXT);
+CREATE TABLE IF NOT EXISTS expenses (id INTEGER PRIMARY KEY, title TEXT, amount REAL, category TEXT, day TEXT, user_id INTEGER, note TEXT, shift_id INTEGER);
 CREATE TABLE IF NOT EXISTS deliveries (id INTEGER PRIMARY KEY, order_id INTEGER, driver_id INTEGER, zone_id INTEGER, address TEXT, phone TEXT, status TEXT DEFAULT 'new', dispatched_at TEXT, delivered_at TEXT);
 CREATE TABLE IF NOT EXISTS loyalty (id INTEGER PRIMARY KEY, customer_id INTEGER, points INTEGER, kind TEXT, ref TEXT, created TEXT);
 CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT, entity TEXT, entity_id TEXT, detail TEXT, created TEXT);
@@ -58,4 +58,7 @@ db.exec(SCHEMA);
 function hash(p) { return crypto.createHash('sha256').update('sofra:' + p).digest('hex'); }
 function now(d) { return (d ? new Date(d) : new Date()).toISOString(); }
 function money(n) { return Math.round(Number(n || 0) * 100) / 100; }
+// ترحيل: عمود shift_id للمصروفات (لو الداتابيز قديمة)
+try { db.exec('ALTER TABLE expenses ADD COLUMN shift_id INTEGER'); } catch (e) { /* موجود بالفعل */ }
+
 module.exports = { db, hash, now, money, FILE };
