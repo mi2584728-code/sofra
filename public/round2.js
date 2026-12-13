@@ -123,7 +123,7 @@
     $('#view').innerHTML = `<div class="row between"><h2>الكوبونات (${d.active} نشط)</h2><button class="btn sm primary" id="cp-add">+ كوبون</button></div>
       <div class="card pad0">${table(['الكود', 'النوع', 'القيمة', 'أقل مبلغ', 'ينتهي', 'استخدامات', 'الحالة', ''],
         d.coupons.map((c) => [`<b>${c.code}</b>`, c.kind === 'percent' ? 'نسبة' : 'مبلغ', fmt(c.value), fmt(c.min_subtotal), c.expires || '—', fmt(c.used),
-          c.active ? badge('ready') : badge('void'),
+          !c.active ? badge('void') : (c.expires && c.expires < dayStr() ? '<span class="tag bad">منتهي</span>' : badge('ready')),
           `<button class="btn sm" data-tog="${c.id}">${c.active ? 'إيقاف' : 'تشغيل'}</button>`]))}</div>`;
     $('#cp-add').onclick = () => modal('كوبون جديد', `
       <label>الكود<input id="c-code" placeholder="SUMMER20"></label>
