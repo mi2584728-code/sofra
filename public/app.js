@@ -28,13 +28,30 @@ function toast(msg, kind = '') {
   setTimeout(() => el.remove(), 3200);
 }
 
+let lastFocus = null;
 function modal(title, bodyHtml, onOpen) {
+  lastFocus = document.activeElement;
   $('#modal-title').textContent = title;
   $('#modal-body').innerHTML = bodyHtml;
   $('#modal').hidden = false;
   if (onOpen) onOpen($('#modal-body'));
+  const first = $('#modal-body').querySelector('input,select,textarea,button');
+  if (first) first.focus();
 }
-const closeModal = () => { $('#modal').hidden = true; $('#modal-body').innerHTML = ''; };
+const closeModal = () => {
+  $('#modal').hidden = true;
+  $('#modal-body').innerHTML = '';
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+};
+// حصر التركيز جوه النافذة بـ Tab
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab' || $('#modal').hidden) return;
+  const f = [...$('#modal').querySelectorAll('button,input,select,textarea,a[href]')].filter((x) => !x.disabled);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 function badge(status) {
   const map = { open: ['مفتوح', 'info'], preparing: ['قيد التحضير', 'warn'], ready: ['جاهز', 'ok'], paid: ['مدفوع', 'ok'],
@@ -97,7 +114,14 @@ $$('.quick .chip').forEach((b) => b.addEventListener('click', async () => {
 }));
 
 $('#logout-btn').addEventListener('click', async () => { await api('/logout', { method: 'POST' }); location.reload(); });
-$('#menu-btn').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+$('#menu-btn').addEventListener('click', () => {
+  const open = document.body.classList.toggle('nav-open');
+  $('#menu-btn').setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+$('#help-btn').addEventListener('click', () => modal('اختصارات لوحة المفاتيح', `
+  <ul class="facts"><li><b>Alt + D</b> — اللوحة</li><li><b>Alt + N</b> — نقطة البيع</li>
+  <li><b>Alt + K</b> — شاشة المطبخ</li><li><b>Esc</b> — إغلاق النافذة</li>
+  <li><b>Tab / Shift+Tab</b> — التنقل بين الحقول</li></ul>`));
 $('#modal-x').addEventListener('click', closeModal);
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
 $('#theme-btn').addEventListener('click', () => {
@@ -129,7 +153,11 @@ const VIEWS = {};
 async function route() {
   const name = (location.hash.replace('#/', '') || 'dashboard').split('?')[0];
   S.view = name;
-  $$('#nav a').forEach((a) => a.classList.toggle('active', a.dataset.view === name));
+  $$('#nav a').forEach((a) => {
+    const on = a.dataset.view === name;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
   document.body.classList.remove('nav-open');
   const titles = { dashboard: 'اللوحة', pos: 'نقطة البيع', tables: 'الطاولات', orders: 'الطلبات', kitchen: 'شاشة المطبخ',
     delivery: 'التوصيل', menu: 'القائمة', stock: 'المخزون', purchases: 'المشتريات', staff: 'الموظفون',
