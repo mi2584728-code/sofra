@@ -33,6 +33,7 @@ function modal(title, bodyHtml, onOpen) {
   lastFocus = document.activeElement;
   $('#modal-title').textContent = title;
   $('#modal-body').innerHTML = bodyHtml;
+  if (typeof arabize === 'function') arabize($('#modal-body'));
   $('#modal').hidden = false;
   if (onOpen) onOpen($('#modal-body'));
   const first = $('#modal-body').querySelector('input,select,textarea,button');
