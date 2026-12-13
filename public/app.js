@@ -166,7 +166,7 @@ const NAV_AREA = {
   heatmap: 'reports', compare: 'reports', movers: 'reports', coupons: 'orders', loyalty: 'customers',
   segments: 'customers', referrals: 'customers', rota: 'shifts', checklists: 'kitchen', counts: 'stock',
   reorder: 'stock', prep: 'kitchen', waitlist: 'tables', drivers: 'delivery', timers: 'kitchen',
-  'orders-query': 'orders', announcements: 'staff', photos: 'menu:read', backup: 'settings', api: 'settings',
+  'orders-query': 'orders', 'day-close': 'cash', announcements: 'staff', photos: 'menu:read', backup: 'settings', api: 'settings',
 };
 const ROLE_AREAS = {
   owner: ['*'], manager: ['*'],
