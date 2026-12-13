@@ -12,6 +12,7 @@ db.pragma('foreign_keys = ON');
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS printers (id INTEGER PRIMARY KEY, name TEXT, kind TEXT DEFAULT 'receipt', station TEXT, active INTEGER DEFAULT 1, created TEXT);
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, username TEXT UNIQUE, pass TEXT, role TEXT, phone TEXT, active INTEGER DEFAULT 1, created TEXT);
 CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER, created TEXT);
 CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY, name TEXT, name_en TEXT, icon TEXT, color TEXT, sort INTEGER DEFAULT 0, active INTEGER DEFAULT 1);
