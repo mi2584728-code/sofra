@@ -2,6 +2,8 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const S = { user: null, settings: {}, cart: [], order: null, cat: 0, view: '' };
+// صورة الصنف: ملف حقيقي من /img أو إيموجي
+const pic = (v, cls = '') => (v && String(v).startsWith('/') ? `<img class="${cls}" src="${v}" alt="" loading="lazy">` : `<div class="emoji">${v || '🍽️'}</div>`);
 
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 });
 const money = (n) => fmt(n) + ' ' + (S.settings.currency || 'ج.م');
@@ -77,10 +79,21 @@ $('#login-form').addEventListener('submit', async (e) => {
     $('#login-error').textContent = err.message;
   }
 });
-$$('.quick .chip').forEach((b) => b.addEventListener('click', () => {
+// أزرار الأدوار: تملّي الحقول وتعمل دخول فعلي
+$$('.quick .chip').forEach((b) => b.addEventListener('click', async () => {
+  $$('.quick .chip').forEach((x) => x.setAttribute('aria-busy', 'false'));
+  b.setAttribute('aria-busy', 'true');
   $('input[name=username]').value = b.dataset.u;
   $('input[name=password]').value = b.dataset.p;
-  $('#login-form').requestSubmit();
+  $('#login-error').textContent = 'بندخل كـ ' + b.querySelector('b').textContent + '…';
+  try {
+    const out = await api('/login', { method: 'POST', body: { username: b.dataset.u, password: b.dataset.p } });
+    S.user = out.user;
+    $('#login-error').textContent = '';
+    await enter();
+  } catch (e) {
+    $('#login-error').textContent = e.message;
+  } finally { b.setAttribute('aria-busy', 'false'); }
 }));
 
 $('#logout-btn').addEventListener('click', async () => { await api('/logout', { method: 'POST' }); location.reload(); });
@@ -203,7 +216,7 @@ VIEWS.pos = async function () {
 function drawItems(q) {
   const list = S.items.filter((i) => (!S.cat || i.cat_id === S.cat) && (!q || i.name.includes(q) || (i.name_en || '').toLowerCase().includes(q.toLowerCase())));
   $('#pos-items').innerHTML = list.map((i) => `<div class="item-card" data-id="${i.id}" data-name="${i.name}">
-    <div class="emoji">${i.image}</div><div class="name">${i.name}</div><div class="price">${money(i.price)}</div></div>`).join('')
+    ${pic(i.image)}<div class="name">${i.name}</div><div class="price">${money(i.price)}</div></div>`).join('')
     || '<p class="muted">لا أصناف مطابقة</p>';
   $$('.item-card').forEach((c) => c.addEventListener('click', () => addItem(Number(c.dataset.id))));
 }
@@ -575,7 +588,7 @@ VIEWS.menu = async function () {
       <div class="row">${cats.categories.map((c) => `<span class="chip">${c.icon} ${c.name} · ${c.items} صنف</span>`).join('')}</div>
     </div>
     <div class="card pad0">${table(['', 'الصنف', 'القسم', 'السعر', 'التكلفة', 'الهامش', 'المطبخ', 'الحالة', ''],
-      items.items.map((i) => [`<span style="font-size:20px">${i.image.startsWith('data:') ? '<img src="' + i.image + '" style="width:26px;height:26px;border-radius:6px;object-fit:cover">' : i.image}</span>`,
+      items.items.map((i) => [`<span class="thumb-cell">${i.image && (i.image.startsWith('/') || i.image.startsWith('data:')) ? '<img src="' + i.image + '" alt="" loading="lazy" class="thumb">' : i.image}</span>`,
         `<b>${i.name}</b><div class="muted">${i.name_en}</div>`, i.cat_name, fmt(i.price), fmt(i.cost),
         (i.price ? Math.round((i.price - i.cost) / i.price * 100) : 0) + '%', i.station, i.active ? badge('ready') : badge('void'),
         `<button class="btn sm" data-edit="${i.id}">تعديل</button> <button class="btn sm" data-toggle="${i.id}">${i.active ? 'إيقاف' : 'تشغيل'}</button>`]))}</div>`;
