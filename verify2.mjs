@@ -21,12 +21,15 @@ async function req(method, path, body, opts = {}) {
   return { status: res.status, json, text, headers: res.headers };
 }
 const get = (p, o) => req('GET', p, undefined, o);
-const post = (p, b) => req('POST', p, b);
+const post = (p, b, o) => req('POST', p, b, o);
 const put = (p, b) => req('PUT', p, b);
 const del = (p) => req('DELETE', p);
 function must(cond, msg) { if (!cond) throw new Error(msg || 'شرط غير محقق'); }
 
 const CHECKS = [];
+// رقم موبايل جديد لكل طلب/حجز ناجح، عشان تشغيل الفحص أكتر من مرة ما يستهلكش حد الرقم
+let phoneSeq = 0;
+const freshPhone = (prefix = '010') => prefix + String(Date.now() + (phoneSeq++) * 7919).slice(-8);
 const chk = (ids, name, fn) => CHECKS.push({ ids: [].concat(ids), name, fn });
 
 async function asRole(u, pw, fn) {
@@ -281,7 +284,7 @@ chk([122, 123, 124, 125, 126, 127], 'التحقق من الطلب على الس�
 });
 
 chk([128, 129, 130, 131, 132, 133, 134, 135], 'إنشاء طلب كامل ومتابعته', async () => {
-  const r = await post('/api/pub/order', { type: 'delivery', name: 'عميل فحص', phone: '01099887766', address: '١٢ ش جليم', zone_id: 1,
+  const r = await post('/api/pub/order', { type: 'delivery', name: 'عميل فحص', phone: freshPhone(), address: '١٢ ش جليم', zone_id: 1,
     items: [{ item_id: 1, qty: 2 }, { item_id: 21, qty: 1 }] });
   must(r.status === 201, 'الطلب مرفوض ' + r.status);
   must(r.json.no.startsWith('WEB-'), 'رقم الطلب غلط ' + r.json.no);
@@ -300,7 +303,7 @@ chk([136, 137, 138, 139, 140, 141], 'حجز طاولة من الموقع', async
   must(h.includes('احجز طاولة'));
   must(h.includes('id="r-at"'), 'مفيش حقل وقت');
   const future = new Date(Date.now() + 864e5).toISOString().slice(0, 16);
-  const ok = await post('/api/pub/reserve', { name: 'تجربة', phone: '01234567891', guests: 4, at: future });
+  const ok = await post('/api/pub/reserve', { name: 'تجربة', phone: freshPhone('012'), guests: 4, at: future });
   must(ok.status === 201, 'الحجز مرفوض ' + ok.status);
   const badPhone = await post('/api/pub/reserve', { name: 'تجربة', phone: '1', guests: 4, at: future });
   must(badPhone.status === 400);
@@ -327,7 +330,7 @@ chk([149, 150, 151, 152, 153, 154, 155], 'الطلبات من الموقع بت�
     must(s.status === 200);
     const k = await get('/api/kitchen');
     must(k.status === 200);
-    const pay = await post('/api/pub/order', { type: 'takeaway', name: 'دفع', phone: '01055556666', items: [{ item_id: 46, qty: 1 }] });
+    const pay = await post('/api/pub/order', { type: 'takeaway', name: 'دفع', phone: freshPhone(), items: [{ item_id: 46, qty: 1 }] });
     must(pay.status === 201);
   });
 });
@@ -379,7 +382,7 @@ chk([168, 169, 170, 171, 172, 173], 'تطبيق الكوبون في الطلب',
   must(wrong.json.ok === false);
   const low = await post('/api/pub/coupon', { code: 'WELCOME10', subtotal: 10 });
   must(low.json.ok === false, 'الحد الأدنى مش مطبق');
-  const order = await post('/api/pub/order', { type: 'takeaway', name: 'كوبون', phone: '01077778888', coupon: 'SOFRA50', items: [{ item_id: 21, qty: 2 }] });
+  const order = await post('/api/pub/order', { type: 'takeaway', name: 'كوبون', phone: freshPhone(), coupon: 'SOFRA50', items: [{ item_id: 21, qty: 2 }] });
   must(order.status === 201, 'طلب بكوبون فشل');
 });
 
@@ -1054,12 +1057,27 @@ chk([485, 486, 487, 488, 489, 490, 491, 492, 493, 494, 495, 496, 497, 498, 499, 
 
 /* ================= حد الطلبات (آخر فحص) ================= */
 chk([142, 143, 144, 145, 146, 147, 148], 'حد الطلبات العامة', async () => {
-  let limited = false;
-  for (let i = 0; i < 70; i++) {
-    const r = await post('/api/pub/order', { type: 'takeaway', name: 'فحص', phone: '010111122' + String(i).padStart(2, '0'), items: [{ item_id: 46, qty: 1 }] });
-    if (r.status === 429) { limited = true; must(/[ء-ي]/.test(r.json.error || ''), 'رسالة الحد مش عربية'); break; }
-  }
-  must(limited, 'حد الطلبات مش شغال');
+  // رقم جديد كل تشغيل عشان الفحص يتكرر من غير ما يستهلك حد رقم قديم
+  const phone = freshPhone();
+  const mk = (extra = {}) => post('/api/pub/order', { type: 'takeaway', name: 'فحص', phone, items: [{ item_id: 46, qty: 1 }] }, extra);
+  // ١) الهيدر المزوّر مابيغيرش عدّاد الـIP: المتبقي بيقل واحد بالظبط مهما اتغير الهيدر
+  // على الاستضافة (ورا بروكسي) الهيدر المزوّر لازم ما يغيّرش هوية العميل: العدّاد يقل واحد بالظبط
+  const proxied = !/localhost|127\.0\.0\.1/.test(BASE);
+  const a = await mk(proxied ? { headers: { 'x-forwarded-for': '203.0.113.1' } } : {});
+  must(a.status === 201, 'أول طلب فشل ' + a.status);
+  const rem1 = Number(a.headers.get('x-ratelimit-remaining'));
+  const b = await mk(proxied ? { headers: { 'x-forwarded-for': '203.0.113.2' } } : {});
+  must(b.status === 201, 'تاني طلب فشل ' + b.status);
+  const rem2 = Number(b.headers.get('x-ratelimit-remaining'));
+  must(Number.isFinite(rem1) && rem2 === rem1 - 1, 'العدّاد بيتبع الهيدر المزوّر (' + rem1 + ' → ' + rem2 + ')');
+  // ٢) حد الرقم: ٥ طلبات في الساعة، والسادس مرفوض برسالة عربية حتى لو الهيدر اتغير
+  for (let i = 0; i < 3; i++) must((await mk()).status === 201, 'طلب رقم ' + (i + 3) + ' فشل');
+  const sixth = await mk({ headers: { 'x-forwarded-for': '198.51.100.' + (10 + (Date.now() % 40)) } });
+  must(sixth.status === 429, 'حد الرقم مش شغال: ' + sixth.status);
+  must(/[ء-ي]/.test(sixth.json.error || ''), 'رسالة الحد مش عربية');
+  // ٣) ترويسات الحد موجودة على الرد نفسه
+  must(sixth.headers.get('x-ratelimit-limit') === '240', 'ترويسة حد الـIP ناقصة');
+  must(Number.isFinite(Number(sixth.headers.get('x-ratelimit-remaining'))), 'ترويسة المتبقي ناقصة');
 });
 
 /* ================= التشغيل ================= */

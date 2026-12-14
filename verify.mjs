@@ -82,8 +82,17 @@ check([9, 10, 11, 12, 13, 14, 15, 16, 17], 'مكونات الواجهة المش
 });
 check([18, 19], 'تنسيق الأرقام والتواريخ بالعربية', async () => {
   const js = (await get('/app.js')).text;
-  must(js.includes("toLocaleString('ar-EG'"));
-  must(js.includes("toLocaleString('ar-EG', { dateStyle"));
+  // الشكل المعتمد: «١٣ ديسمبر ٢٠٢٦، ٤:٥٧ م» — أسماء شهور عربية بدل التاريخ الرقمي
+  must(js.includes('AR_MONTHS') && js.includes('ديسمبر'), 'أسماء الشهور العربية ناقصة');
+  must(/const arDate\s*=/.test(js) && /const dt\s*=/.test(js), 'منسق التاريخ العربي ناقص');
+  must(js.includes("toLocaleTimeString('ar-EG'"), 'تنسيق الوقت مش بالعربي');
+  must(js.includes('currency'), 'رمز العملة مش مستخدم');
+  // اختبار السلوك نفسه على صفحة مطبوعة: تقرير اليوم لازم يعرض الشهر عربي وأرقام عربية بدون ISO
+  const r = await asRole('cashier', '1234', async () => get('/api/day-report?day=2026-12-13'));
+  must(r.status === 200, 'تقرير اليوم مش راجع');
+  must(r.text.includes('ديسمبر'), 'الشهر مش مكتوب بالعربي');
+  must(/[\u0660-\u0669]/.test(r.text), 'مفيش أرقام عربية');
+  must(!/2026-12-13/.test(r.text), 'تاريخ ISO ظاهر للمستخدم');
 });
 check([20, 21, 22], 'الأيقونة و manifest ولون المتصفح', async () => {
   const html = (await get('/')).text;
@@ -610,7 +619,13 @@ check([269, 270, 271, 272, 273, 274, 298, 299], 'جدول الموظفين', asy
   await del('/api/users/' + made.id);
 });
 check([275, 276, 277, 278, 279, 280, 281, 282, 283, 284, 285, 300], 'الورديات والتقفيل', async () => {
-  const cur = (await get('/api/shifts/current')).json.shift;
+  let cur = (await get('/api/shifts/current')).json.shift;
+  // الفحص بيفتح وردية لو مفيش واحدة مفتوحة، عشان يشتغل صح في أي وقت مش بس أول ما السيرفر يقوم
+  if (!cur) {
+    const first = await post('/api/shifts/open', { opening: 100 });
+    must(first.status === 201, 'مقدرناش نفتح وردية للفحص');
+    cur = (await get('/api/shifts/current')).json.shift;
+  }
   must(cur, 'لا وردية مفتوحة');
   const dup = await post('/api/shifts/open', { opening: 100 });
   must(dup.status === 409, 'فُتحت وردية ثانية');

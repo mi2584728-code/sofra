@@ -165,7 +165,9 @@ r.post('/shifts/:id/close', guard('shifts'), (req, res) => {
   const counted = Number(req.body.counted || 0);
   const sum = db.prepare('SELECT COALESCE(SUM(p.amount),0) v FROM payments p JOIN orders o ON o.id=p.order_id WHERE p.method=? AND o.closed_at BETWEEN ? AND ?')
     .get('cash', s.opened_at, now()).v;
-  const expenses = db.prepare('SELECT COALESCE(SUM(amount),0) v FROM expenses WHERE day=?').get(String(s.opened_at).slice(0, 10)).v;
+  // نفس قاعدة ملخص الوردية بالظبط: مصروفات الوردية دي (أو مصروفات من غير وردية محسوبة على أول وردية في اليوم)
+  // قبل كده كان بيجمع كل مصروفات اليوم، فالفرق كان بيطلع غلط لو فيه أكتر من وردية في نفس اليوم
+  const expenses = shiftExpenses(s);
   const expected = Math.round((s.opening + sum - expenses) * 100) / 100;
   const diff = Math.round((counted - expected) * 100) / 100;
   db.prepare('UPDATE shifts SET closed_at=?, counted=?, expected=?, diff=?, note=? WHERE id=?')

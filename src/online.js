@@ -9,15 +9,50 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }).replace(/\u066C/g, ',').replace(/\u066B/g, '.');
 const pic = (v) => (v && String(v).startsWith('/') ? v : '');
 
-// حد الطلبات والحجوزات: ٦٠ في الساعة لكل IP — متخزن في قاعدة البيانات عشان يشتغل عبر كل النسخ
-function limit(req, res, next) {
-  const ip = String(req.headers['x-forwarded-for'] || req.ip || 'x').split(',')[0].trim();
-  const since = new Date(Date.now() - 3600e3).toISOString();
-  db.prepare('DELETE FROM rate_hits WHERE ts < ?').run(new Date(Date.now() - 2 * 3600e3).toISOString());
-  const used = db.prepare('SELECT COUNT(*) c FROM rate_hits WHERE ip=? AND ts >= ?').get(ip, since).c;
-  if (used >= 60) return res.status(429).json({ error: 'عدد الطلبات كبير، جرّب بعد شوية أو اتصل بينا' });
-  db.prepare('INSERT INTO rate_hits (ip, ts) VALUES (?,?)').run(ip, new Date().toISOString());
-  next();
+// حد الطلبات والحجوزات — مفتاحين:
+// ١) IP حقيقي: آخر عنوان في X-Forwarded-For لأن أول عنوان العميل بيقدر يزوّره (كان بيتخطى الحد بهيدر واحد)
+// ٢) رقم الموبايل نفسه: ٥ طلبات في الساعة (٣ حجوزات) عشان الأرقام المشتركة (CGNAT) ما تتظلمش
+// كل ده متخزن في قاعدة البيانات عشان يشتغل عبر كل النسخ
+const IP_LIMIT = 240;
+const ORDER_PHONE_LIMIT = 5;
+const RESERVE_PHONE_LIMIT = 3;
+
+function realIp(req) {
+  const parts = String(req.headers['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : String(req.ip || 'x');
+}
+function hits(key, since) {
+  return db.prepare('SELECT COUNT(*) c FROM rate_keys WHERE key=? AND ts >= ?').get(key, since).c;
+}
+function hit(key) {
+  db.prepare('INSERT INTO rate_keys (key, ts) VALUES (?,?)').run(key, new Date().toISOString());
+}
+function phoneKey(kind, req) {
+  const phone = String((req.body && req.body.phone) || '').replace(/\D/g, '');
+  return phone ? kind + ':ph:' + phone : '';
+}
+function checkLimit(kind) {
+  const cap = kind === 'reserve' ? RESERVE_PHONE_LIMIT : ORDER_PHONE_LIMIT;
+  return (req, res, next) => {
+    const since = new Date(Date.now() - 3600e3).toISOString();
+    db.prepare('DELETE FROM rate_keys WHERE ts < ?').run(new Date(Date.now() - 2 * 3600e3).toISOString());
+    const ipKey = 'ip:' + realIp(req);
+    const usedIp = hits(ipKey, since);
+    res.setHeader('X-RateLimit-Limit', String(IP_LIMIT));
+    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, IP_LIMIT - usedIp)));
+    if (usedIp >= IP_LIMIT) return res.status(429).json({ error: 'عدد الطلبات كبير، جرّب بعد شوية أو اتصل بينا' });
+    const pk = phoneKey(kind, req);
+    if (pk && hits(pk, since) >= cap) {
+      return res.status(429).json({ error: 'الرقم ده سجل ' + cap + ' ' + (kind === 'reserve' ? 'حجوزات' : 'طلبات') + ' في آخر ساعة، كلمنا على التليفون لو محتاج أكتر' });
+    }
+    next();
+  };
+}
+// بنحسب الطلب الناجح بس، مش المحاولات الغلط (النموذج اللي فيه خطأ مش طلب)
+function countLimit(kind, req) {
+  hit('ip:' + realIp(req));
+  const pk = phoneKey(kind, req);
+  if (pk) hit(pk);
 }
 
 function shell(title, body, extra = '') {
@@ -206,7 +241,7 @@ r.post('/api/pub/coupon', (req, res) => {
   res.json({ ok: true, code: c.code, discount: Math.min(discount, sub), kind: c.kind });
 });
 
-r.post('/api/pub/order', limit, (req, res) => {
+r.post('/api/pub/order', checkLimit('order'), (req, res) => {
   const b = req.body || {};
   const phone = String(b.phone || '').replace(/\s/g, '');
   const name = String(b.name || '').trim();
@@ -248,11 +283,12 @@ r.post('/api/pub/order', limit, (req, res) => {
   const insLine = db.prepare('INSERT INTO order_items (order_id,item_id,name,qty,price,cost,status,station,created) VALUES (?,?,?,?,?,?,?,?,?)');
   priced.forEach((p) => insLine.run(oid, p.it.id, p.it.name, p.qty, p.it.price, p.it.cost, 'new', p.it.station, now()));
   const o = recalc(oid);
+  countLimit('order', req);
   audit(null, 'public_order', 'order', oid, 'طلب من الموقع ' + no);
   res.status(201).json({ ok: true, no, id: oid, total: o.total, eta: zone ? zone.eta : 20, track: '/track/' + no });
 });
 
-r.post('/api/pub/reserve', limit, (req, res) => {
+r.post('/api/pub/reserve', checkLimit('reserve'), (req, res) => {
   const b = req.body || {};
   const name = String(b.name || '').trim();
   const phone = String(b.phone || '').replace(/\s/g, '');
@@ -265,6 +301,7 @@ r.post('/api/pub/reserve', limit, (req, res) => {
   if (new Date(at).getTime() < Date.now()) return res.status(400).json({ error: 'الوقت لازم يكون في المستقبل' });
   const info = db.prepare('INSERT INTO reservations (name,phone,guests,at,status,note) VALUES (?,?,?,?,?,?)')
     .run(name, phone, guests, at, 'booked', String(b.note || 'حجز من الموقع'));
+  countLimit('reserve', req);
   res.status(201).json({ ok: true, id: info.lastInsertRowid, at });
 });
 
