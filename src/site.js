@@ -105,7 +105,7 @@ r.get('/site', (req, res) => {
   <div class="hero-text">
     <p class="kicker">مطبخ مصري · طازج يوميًا</p>
     <h1>${esc(s.name || 'سفرة')} — أكل بيتي على أصوله</h1>
-    <p class="lead">${esc(counts.dishes)} طبق مصري، من الكشري والملوخية للمشاوي والكنافة. كل طبق ليه صورة حقيقية ومكوناته وسعره واضحين.</p>
+    <p class="lead">${arPlural(counts.dishes, 'طبق واحد', 'طبقان', 'أطباق', 'طبق')} مصري، من الكشري والملوخية للمشاوي والكنافة. كل طبق ليه صورة حقيقية ومكوناته وسعره واضحين.</p>
     <div class="hero-actions"><a class="btn primary" href="/menu">شوف القائمة</a><a class="btn ghost" href="/order">اطلب أونلاين</a></div>
     <p class="muted small">${s.phone ? esc(s.phone) + ' · ' : ''}مفتوح يوميًا ${esc(s.hours || '١٢ ظهرًا — ٢ بعد منتصف الليل')}${s.phone ? '' : ' · رقم المطعم بيتضاف من الإعدادات'}</p>
   </div>
@@ -129,7 +129,7 @@ r.get('/site', (req, res) => {
 </section>
 
 <section class="wrap band">
-  <div><h2>احجز أو اطلب</h2><p class="muted">${esc(counts.guests)} عميل سجّلوا معانا. اطلب أونلاين وتابع حالة طلبك برقمه${s.phone ? '، أو كلمنا على ' + esc(s.phone) : ''}.</p></div>
+  <div><h2>احجز أو اطلب</h2><p class="muted">${arPlural(counts.guests, 'عميل واحد سجّل', 'عميلان سجّلوا', 'عملاء سجّلوا', 'عميل سجّلوا')} معانا. اطلب أونلاين وتابع حالة طلبك برقمه${s.phone ? '، أو كلمنا على ' + esc(s.phone) : ''}.</p></div>
   <div class="row"><a class="btn primary" href="/order">اطلب دلوقتي</a><a class="btn ghost" href="/menu">تصفح القائمة</a></div>
 </section>`,
   }));
@@ -153,7 +153,7 @@ r.get('/menu', (req, res) => {
   const body = `
 <div class="wrap">
   <h1>القائمة</h1>
-  <p class="muted">${items.length} طبق · الأسعار بال${esc(s.currency || 'ج.م')} · الصور حقيقية ومرخّصة (<a href="/credits">المصادر</a>)</p>
+  <p class="muted">${arPlural(items.length, 'طبق واحد', 'طبقان', 'أطباق', 'طبق')} · الأسعار بال${esc(s.currency || 'ج.م')} · الصور حقيقية ومرخّصة (<a href="/credits">المصادر</a>)</p>
   <input id="q" class="search" type="search" placeholder="دوّر على طبق…" aria-label="بحث في القائمة">
   <div class="cats">${cats.map((c) => `<a class="cat-chip" href="#cat-${c.id}">${esc(c.icon)} ${esc(c.name)}</a>`).join('')}</div>
   ${cats.map((c) => `<section class="cat-sec" id="cat-${c.id}"><h2>${esc(c.icon)} ${esc(c.name)}</h2>
