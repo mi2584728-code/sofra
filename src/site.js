@@ -17,6 +17,25 @@ function img(v, alt, w = 480, h = 360, cls = '') {
   return `<img class="${cls}" src="${esc(thumb)}" srcset="${esc(thumb)} 480w, ${esc(src)} 1280w" sizes="(max-width:700px) 90vw, 300px" alt="${esc(alt)}" width="${w}" height="${h}" loading="lazy" decoding="async">`;
 }
 const fmt = (n) => Number(n || 0).toLocaleString('ar-EG', { maximumFractionDigits: 2 }).replace(/\u066C/g, ',').replace(/\u066B/g, '.');
+// أرقام عربية-هندية وجمع عربي صح: ١ دقيقة واحدة · دقيقتان · ٦ دقائق · ١٢ دقيقة
+const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+const ar = (v) => String(Math.round(Number(v) || 0)).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+function arPlural(n, one, two, few, many) {
+  const v = Math.round(Number(n) || 0);
+  const h = v % 100;
+  if (v === 1) return one;
+  if (v === 2) return two;
+  if (h >= 3 && h <= 10) return ar(v) + ' ' + few;
+  return ar(v) + ' ' + many;
+}
+// المحطة في المطبخ (hot/cold/bar) مش سمة للعميل — بنعرضها كطريقة تقديم بالعربي
+// bar بيستخدم للمشروبات والساندوتشات مع بعض، فبنعرض «في كوب» للمشروبات بس
+function serving(it) {
+  if (it.station === 'hot') return 'ساخن';
+  if (it.station === 'cold') return 'بارد';
+  if (it.station === 'bar' && /مشروب/.test(String(it.cat_name || ''))) return 'في كوب';
+  return '';
+}
 
 function page({ title, desc, body, active = '', extraHead = '', path = '' }) {
   const s = settings();
@@ -184,9 +203,9 @@ r.get('/dish/:id', (req, res) => {
       <div class="price big">${fmt(it.price)} ${esc(s.currency || 'ج.م')}</div>
       <ul class="facts">
         <li>القسم: ${esc(it.cat_icon)} ${esc(it.cat_name)}</li>
-        <li>وقت التحضير: ${esc(it.prep || 5)} دقيقة</li>
-        ${it.calories ? `<li>السعرات: ${esc(it.calories)} كالوري</li>` : ''}
-        <li>المحطة: ${esc(it.station)}</li>
+        <li>وقت التحضير: ${arPlural(it.prep || 5, 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة')}</li>
+        ${it.calories ? `<li>السعرات: ${arPlural(it.calories, 'سعرة حرارية واحدة', 'سعرتان حراريان', 'سعرات حرارية', 'سعرة حرارية')}</li>` : ''}
+        ${serving(it) ? `<li>التقديم: ${serving(it)}</li>` : ''}
       </ul>
       <div class="row"><a class="btn primary" href="/order?item=${it.id}">أضف للطلب</a><a class="btn ghost" href="/menu">رجوع للقائمة</a></div>
       ${photo ? `<p class="credit small muted">الصورة: ${esc(photo.title)} — ${esc(photo.author)} · <a href="${esc(photo.license_url)}" rel="license noopener" target="_blank">${esc(photo.license)}</a> · <a href="${esc(photo.page)}" target="_blank" rel="noopener">المصدر</a></p>` : ''}
