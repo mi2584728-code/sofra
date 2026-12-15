@@ -1,6 +1,6 @@
 # سفرة — نظام إدارة مطعم
 
-![Sofra](https://mi2584728-code.github.io/assets/cover-sofra.jpg)
+![Sofra](https://mi2584728-code.github.io/assets/shots/sofra.jpg)
 **Live:** https://sofra-5p2b.onrender.com
 
 نظام كامل لإدارة مطعم بالعربية (RTL): قائمة وإضافات، طاولات وحجوزات، نقطة بيع، شاشة مطبخ،
